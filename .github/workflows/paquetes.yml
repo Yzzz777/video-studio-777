@@ -64,7 +64,7 @@ jobs:
       - name: Instalar el .rpm en Fedora
         run: docker run --rm -v "$PWD/salida:/s:ro" fedora:latest sh -c 'dnf install -y /s/*.rpm >/dev/null && video-studio-777 --motor doctor'
       - name: Pruebas del motor en Linux
-        run: cd tests && PATH="/opt/video-studio-777/motor/ffmpeg:$PATH" /opt/video-studio-777/motor/python/bin/python3 -m unittest test_logica test_control test_motion test_capas
+        run: cd tests && export VS777_CASA="$HOME/.local/share/video-studio-777" && PATH="/opt/video-studio-777/motor/ffmpeg:$PATH" /opt/video-studio-777/motor/python/bin/python3 -m unittest test_logica test_control test_motion test_capas
         env: { VS777_SKILL: "${{ github.workspace }}/skill/video-studio-777" }
       - uses: actions/upload-artifact@v4
         if: always()
@@ -78,6 +78,6 @@ jobs:
       - uses: actions/download-artifact@v4
         with: { path: todo }
       - run: |
-          cp todo/linux/SHA256SUMS todo/linux/SHA256SUMS-linux
-          gh release create "$GITHUB_REF_NAME" --title "Video Studio 777 ${GITHUB_REF_NAME#v}" --notes-file NOTAS.md todo/windows/* todo/linux/*.deb todo/linux/*.rpm todo/linux/*.AppImage todo/linux/SHA256SUMS-linux
+          cp todo/linux/SHA256SUMS todo/linux/SHA256SUMS-linux; cp todo/fotos-linux/deb.png todo/fotos-linux/captura-linux.png
+          gh release create "$GITHUB_REF_NAME" --title "Video Studio 777 ${GITHUB_REF_NAME#v}" --notes-file NOTAS.md todo/windows/* todo/linux/*.deb todo/linux/*.rpm todo/linux/*.AppImage todo/linux/SHA256SUMS-linux todo/fotos-linux/captura-linux.png
         env: { GH_TOKEN: "${{ github.token }}" }
