@@ -1,0 +1,10 @@
+# Sustituye a windows-link: usa la tabla de funciones ya hecha de windows_x86_64_gnu, porque el paquete GNU de Rust
+# no trae el ensamblador que dlltool necesita para crear una nueva.
+[package]
+name = "windows-link"
+version = "0.2.1"
+edition = "2021"
+license = "MIT OR Apache-2.0"
+
+[dependencies]
+windows_x86_64_gnu = "=0.52.6"

@@ -1,0 +1,222 @@
+{
+ "motor-voz": {
+  "tipo": "motor",
+  "titulo": "Motor de voz Piper",
+  "destino": "motor/voz",
+  "licencia": "GPL-3.0 (piper-tts), MIT, BSD y Apache-2.0 (resto)",
+  "archivos": [
+   {
+    "nombre": "piper_tts-1.9.2-cp39-abi3-win_amd64.whl",
+    "url": "https://files.pythonhosted.org/packages/2e/22/61932d4cc8cd39fe970a7ede457e32babee43bbc2b0ace51e235456ddb57/piper_tts-1.9.2-cp39-abi3-win_amd64.whl",
+    "bytes": 34802488,
+    "sha256": "0c89e953a9a8dd43fbac1137774607a6d8dc41364575c8ac743e17f5b1ff526c"
+   },
+   {
+    "nombre": "onnxruntime-1.32.0-cp314-cp314-win_amd64.whl",
+    "url": "https://files.pythonhosted.org/packages/da/50/bcc038601b4c044f07925ac11dc04e8ad4bbea87db9b4b3a2ac0823c6ddb/onnxruntime-1.32.0-cp314-cp314-win_amd64.whl",
+    "bytes": 17123630,
+    "sha256": "2b08ee990d00ab2ee129c5e039f7339963335a4d76f5bd22bfb4f896ae1cec0a"
+   },
+   {
+    "nombre": "numpy-2.5.5-cp314-cp314-win_amd64.whl",
+    "url": "https://files.pythonhosted.org/packages/74/e2/494516771374b43060c1b778b371cba53d576abd3aee1275eecd73896e3b/numpy-2.5.5-cp314-cp314-win_amd64.whl",
+    "bytes": 12710543,
+    "sha256": "20145b11776d2f7570cd61351b156a51d3a341822282095baa819d87272bc710"
+   },
+   {
+    "nombre": "protobuf-7.37.1-cp310-abi3-win_amd64.whl",
+    "url": "https://files.pythonhosted.org/packages/42/58/ad17a11e101083565f338e9d21aa31bff4a10a81cbfec25f3dc6153bee11/protobuf-7.37.1-cp310-abi3-win_amd64.whl",
+    "bytes": 473735,
+    "sha256": "95e9203bdda228df098d4edee78602d00d31939189cddebd488e2c3990834cc8"
+   },
+   {
+    "nombre": "flatbuffers-26.12.11-py3-none-any.whl",
+    "url": "https://files.pythonhosted.org/packages/e6/7f/bcc7654037a71c703a330be75a85a76b0b548c8d0edbfe092a662d268724/flatbuffers-26.12.11-py3-none-any.whl",
+    "bytes": 30962,
+    "sha256": "d66fbef33012bcb895eed8254f91ced8c3d5ef4ed6019ae3fe96195edd53e6b3"
+   },
+   {
+    "nombre": "packaging-26.4-py3-none-any.whl",
+    "url": "https://files.pythonhosted.org/packages/ba/7b/5504f91c9c2733f693d7759e50ede5d27119d4da7e5836c46d3b5ff81d56/packaging-26.4-py3-none-any.whl",
+    "bytes": 140049,
+    "sha256": "81383611a09c1bc0b08b76e0fd5829d7c6824c65b27a6aee339da133f4233ea2"
+   },
+   {
+    "nombre": "pathvalidate-3.3.1-py3-none-any.whl",
+    "url": "https://files.pythonhosted.org/packages/9a/70/875f4a23bfc4731703a5835487d0d2fb999031bd415e7d17c0ae615c18b7/pathvalidate-3.3.1-py3-none-any.whl",
+    "bytes": 24305,
+    "sha256": "5263baab691f8e1af96092fa5137ee17df5bdfbd6cff1fcac4d6ef4bc2e1735f"
+   }
+  ],
+  "linux": [
+   {
+    "nombre": "piper_tts-1.9.2-cp39-abi3-manylinux_2_17_x86_64.manylinux2014_x86_64.manylinux_2_28_x86_64.whl",
+    "url": "https://files.pythonhosted.org/packages/3d/45/fc821cfc3d380a754f7056aebbaf89d3b836130466842d29870e347c8dd3/piper_tts-1.9.2-cp39-abi3-manylinux_2_17_x86_64.manylinux2014_x86_64.manylinux_2_28_x86_64.whl",
+    "bytes": 34809967,
+    "sha256": "d6a62533362dc536efba5a71723a53c12676466904bea0ffe0d9e731b2e212a5"
+   },
+   {
+    "nombre": "onnxruntime-1.32.0-cp314-cp314-manylinux_2_28_x86_64.whl",
+    "url": "https://files.pythonhosted.org/packages/94/b5/cd55e7f1dfcf2e5fbf3a6915a8c6b4cf81df091e81de2db40e58357ffba4/onnxruntime-1.32.0-cp314-cp314-manylinux_2_28_x86_64.whl",
+    "bytes": 27780528,
+    "sha256": "48b878f9551d465aa79ee94ecaf49a1f6b5d27f2975efa775ded374db14d0af1"
+   },
+   {
+    "nombre": "numpy-2.5.5-cp314-cp314-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl",
+    "url": "https://files.pythonhosted.org/packages/a4/1f/fcdce1061fba2bfb2e9bfda01fbd8132d5f7522a4f7c8e2b2f629d54ee38/numpy-2.5.5-cp314-cp314-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl",
+    "bytes": 15718051,
+    "sha256": "c48960d420e90cf305cb1fde0d4e6082cc90512cda87a9acf0b6e04e91cf4abe"
+   },
+   {
+    "nombre": "protobuf-7.37.1-cp310-abi3-manylinux2014_x86_64.whl",
+    "url": "https://files.pythonhosted.org/packages/75/4d/b7a3fe939b2401acba4492e7b19881c001cc3de7a2e500147cb7832b880c/protobuf-7.37.1-cp310-abi3-manylinux2014_x86_64.whl",
+    "bytes": 360691,
+    "sha256": "bd78ca54d30a0569dafd4230d20891906145c06a98343e83bf71b186fca81417"
+   },
+   {
+    "nombre": "flatbuffers-26.12.11-py3-none-any.whl",
+    "url": "https://files.pythonhosted.org/packages/e6/7f/bcc7654037a71c703a330be75a85a76b0b548c8d0edbfe092a662d268724/flatbuffers-26.12.11-py3-none-any.whl",
+    "bytes": 30962,
+    "sha256": "d66fbef33012bcb895eed8254f91ced8c3d5ef4ed6019ae3fe96195edd53e6b3"
+   },
+   {
+    "nombre": "packaging-26.4-py3-none-any.whl",
+    "url": "https://files.pythonhosted.org/packages/ba/7b/5504f91c9c2733f693d7759e50ede5d27119d4da7e5836c46d3b5ff81d56/packaging-26.4-py3-none-any.whl",
+    "bytes": 140049,
+    "sha256": "81383611a09c1bc0b08b76e0fd5829d7c6824c65b27a6aee339da133f4233ea2"
+   },
+   {
+    "nombre": "pathvalidate-3.3.1-py3-none-any.whl",
+    "url": "https://files.pythonhosted.org/packages/9a/70/875f4a23bfc4731703a5835487d0d2fb999031bd415e7d17c0ae615c18b7/pathvalidate-3.3.1-py3-none-any.whl",
+    "bytes": 24305,
+    "sha256": "5263baab691f8e1af96092fa5137ee17df5bdfbd6cff1fcac4d6ef4bc2e1735f"
+   }
+  ]
+ },
+ "subtitulos": {
+  "tipo": "motor",
+  "titulo": "Subtítulos automáticos (Whisper base)",
+  "destino": "motor/whisper",
+  "licencia": "MIT",
+  "archivos": [
+   {
+    "nombre": "whisper-bin-x64.zip",
+    "url": "https://github.com/ggml-org/whisper.cpp/releases/download/v1.9.2/whisper-bin-x64.zip",
+    "bytes": 8194445,
+    "sha256": "49dcc16de826f20bd53d44f947a1ae49dfa81f86cad67a64d80820cb192d674a"
+   },
+   {
+    "nombre": "ggml-base-q5_1.bin",
+    "url": "https://huggingface.co/ggerganov/whisper.cpp/resolve/5359861c739e955e79d9a303bcbc70fb988958b1/ggml-base-q5_1.bin",
+    "bytes": 59707625,
+    "sha256": "422f1ae452ade6f30a004d7e5c6a43195e4433bc370bf23fac9cc591f01a8898"
+   }
+  ],
+  "linux": [
+   {
+    "nombre": "whisper-bin-ubuntu-x64.tar.gz",
+    "url": "https://github.com/ggml-org/whisper.cpp/releases/download/v1.9.2/whisper-bin-ubuntu-x64.tar.gz",
+    "bytes": 9497583,
+    "sha256": "46811a3ecf584307480a220b9ef5ff81b7b22dc41577cbc274ce3afc61f753b1"
+   },
+   {
+    "nombre": "ggml-base-q5_1.bin",
+    "url": "https://huggingface.co/ggerganov/whisper.cpp/resolve/5359861c739e955e79d9a303bcbc70fb988958b1/ggml-base-q5_1.bin",
+    "bytes": 59707625,
+    "sha256": "422f1ae452ade6f30a004d7e5c6a43195e4433bc370bf23fac9cc591f01a8898"
+   }
+  ]
+ },
+ "davefx": {
+  "tipo": "voz",
+  "titulo": "Davefx, España",
+  "destino": "voces",
+  "licencia": "CC0",
+  "cita": "",
+  "modelo": "es_ES-davefx-medium",
+  "archivos": [
+   {
+    "nombre": "es_ES-davefx-medium.onnx",
+    "url": "https://huggingface.co/rhasspy/piper-voices/resolve/97f2183611472245675bc257b5849a85ad0e853e/es/es_ES/davefx/medium/es_ES-davefx-medium.onnx",
+    "bytes": 63221984,
+    "sha256": "d2c9224e122321aac3c33343957fff4d0f465226cb74c66b0f520ca3f8c0dd07"
+   },
+   {
+    "nombre": "es_ES-davefx-medium.onnx.json",
+    "url": "https://huggingface.co/rhasspy/piper-voices/resolve/97f2183611472245675bc257b5849a85ad0e853e/es/es_ES/davefx/medium/es_ES-davefx-medium.onnx.json",
+    "bytes": 6175,
+    "sha256": "7d82d069eccca0f87963bd23c33166fe1ef6d24a6b231543931bfe692397f256"
+   }
+  ]
+ },
+ "sharvard": {
+  "tipo": "voz",
+  "titulo": "Sharvard, España",
+  "destino": "voces",
+  "licencia": "CC BY 3.0",
+  "cita": "Voz: Sharvard Corpus, Universidad de Edimburgo (CC BY 3.0)",
+  "modelo": "es_ES-sharvard-medium",
+  "hablantes": {
+   "hombre": 0,
+   "mujer": 1
+  },
+  "archivos": [
+   {
+    "nombre": "es_ES-sharvard-medium.onnx",
+    "url": "https://huggingface.co/rhasspy/piper-voices/resolve/97f2183611472245675bc257b5849a85ad0e853e/es/es_ES/sharvard/medium/es_ES-sharvard-medium.onnx",
+    "bytes": 76753841,
+    "sha256": "234dc4cf0fdb53ccb76b9b2c4d7ef1330364762674c1b78c1b62d8608c528a54"
+   },
+   {
+    "nombre": "es_ES-sharvard-medium.onnx.json",
+    "url": "https://huggingface.co/rhasspy/piper-voices/resolve/97f2183611472245675bc257b5849a85ad0e853e/es/es_ES/sharvard/medium/es_ES-sharvard-medium.onnx.json",
+    "bytes": 6160,
+    "sha256": "c3d92a576c2fb5ac5120c9feeb6dd09e6577a564e20c75b91981ee1ceb441a90"
+   }
+  ]
+ },
+ "ald": {
+  "tipo": "voz",
+  "titulo": "Ald, México",
+  "destino": "voces",
+  "licencia": "Unlicense",
+  "cita": "",
+  "modelo": "es_MX-ald-medium",
+  "archivos": [
+   {
+    "nombre": "es_MX-ald-medium.onnx",
+    "url": "https://huggingface.co/rhasspy/piper-voices/resolve/97f2183611472245675bc257b5849a85ad0e853e/es/es_MX/ald/medium/es_MX-ald-medium.onnx",
+    "bytes": 63221984,
+    "sha256": "6ca4b9bc22b3fa19792c212822186fa0f34cb73c1bdced6be83e4038aa946e10"
+   },
+   {
+    "nombre": "es_MX-ald-medium.onnx.json",
+    "url": "https://huggingface.co/rhasspy/piper-voices/resolve/97f2183611472245675bc257b5849a85ad0e853e/es/es_MX/ald/medium/es_MX-ald-medium.onnx.json",
+    "bytes": 6173,
+    "sha256": "94bd0137c7736b2b13ec5c04943e4a0a121b2793ad4bf20c64d625365839edc9"
+   }
+  ]
+ },
+ "daniela": {
+  "tipo": "voz",
+  "titulo": "Daniela, Argentina",
+  "destino": "voces",
+  "licencia": "CC BY-SA 4.0",
+  "cita": "Voz: Daniela, a partir de OpenSLR 61 (CC BY-SA 4.0)",
+  "modelo": "es_AR-daniela-high",
+  "archivos": [
+   {
+    "nombre": "es_AR-daniela-high.onnx",
+    "url": "https://huggingface.co/rhasspy/piper-voices/resolve/97f2183611472245675bc257b5849a85ad0e853e/es/es_AR/daniela/high/es_AR-daniela-high.onnx",
+    "bytes": 114199011,
+    "sha256": "7ceb1fc0dab349418c5b54a639ae9ee595212d7c9ea422220d8419163d5cc985"
+   },
+   {
+    "nombre": "es_AR-daniela-high.onnx.json",
+    "url": "https://huggingface.co/rhasspy/piper-voices/resolve/97f2183611472245675bc257b5849a85ad0e853e/es/es_AR/daniela/high/es_AR-daniela-high.onnx.json",
+    "bytes": 7248,
+    "sha256": "aedbf69647e1d754c62ecf8e0366ca5f16af3e768e3c6b5329af6eb6bde3852b"
+   }
+  ]
+ }
+}

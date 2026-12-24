@@ -1,0 +1,90 @@
+[
+ {
+  "id": "yzz777",
+  "nombre": "YZZ 777",
+  "inspiracion": "@quantum.os en TikTok: una idea cada 2-4 segundos, fondo casi negro, la palabra clave en dorado, estelas de luz y cortes al ritmo. Se toma el ritmo y el tipo de recurso; nunca sus frases, logotipo, voz ni composiciones exactas.",
+  "instrucciones": "Habla de tú, con frases cortas y claras. Empieza por un problema o un dato. Cada función o cifra sale de una fuente del proyecto. Firma siempre como «¡ Yzzzzz» y no uses ningún otro nombre.",
+  "voz": {"id": "davefx", "velocidad": 1.05, "volumen": 1.0},
+  "subtitulos": {"estilo": "karaoke", "palabras": 3, "tam": 66, "posicion": "abajo"},
+  "tema": {"fondo": "#06050E", "a": "#8B5CF6", "b": "#22D3EE", "clave": "#FFC93C"},
+  "bpm": 120,
+  "firma": "¡ Yzzzzz"
+ },
+ {
+  "id": "limpio",
+  "nombre": "Limpio",
+  "inspiracion": "Presentación de producto sobria: pocos elementos, mucho aire y transiciones suaves.",
+  "instrucciones": "Tono tranquilo y directo. Una frase por pantalla, sin exclamaciones.",
+  "voz": {"id": "sharvard", "hablante": "mujer", "velocidad": 1.0, "volumen": 1.0},
+  "subtitulos": {"estilo": "limpio", "palabras": 5, "tam": 58, "posicion": "abajo"},
+  "tema": {"fondo": "#07090F", "a": "#3B82F6", "b": "#94A3B8", "clave": "#E2E8F0"},
+  "bpm": 100,
+  "firma": ""
+ },
+ {
+  "id": "bloques",
+  "nombre": "Bloques",
+  "inspiracion": "Vídeos de juegos de bloques: colores vivos de juguete, cielo claro, personajes cuadrados que corren, saltan y celebran, títulos gordos con volumen y un cambio de plano cada 1.5-3 segundos. Cada escena enseña una sola acción y el remate llega con confeti o una caída tonta.",
+  "instrucciones": "Usa sobre todo bloques, mundo, ranking3d, carta y texto3d, y alterna escenario y acción en cada escena. Lee references/roblox.md si el vídeo va de Roblox. Tono alegre y claro, para todas las edades: nada de apuestas, premios falsos, «Robux gratis», pedir datos ni quedar por privado. Personajes con nombres inventados. Di siempre de qué juego hablas y de dónde sale cada cifra.",
+  "voz": {"id": "davefx", "velocidad": 1.1, "volumen": 1.0},
+  "subtitulos": {"estilo": "karaoke", "palabras": 2, "tam": 76, "posicion": "abajo"},
+  "tema": {"fondo": "#0B1033", "a": "#7C4DFF", "b": "#19C3E6", "clave": "#FFC92E"},
+  "bpm": 132,
+  "firma": ""
+ },
+ {
+  "id": "gotham",
+  "nombre": "Gotham",
+  "inspiracion": "Ciudad de noche: acero azulado, sombras largas y un solo amarillo que marca lo importante, como un foco en el cielo. Planos lentos que se cortan de golpe, frases secas y silencio antes del dato fuerte. Nada de murciélagos, capas ni nombres de personajes conocidos.",
+  "instrucciones": "Frases de tres a seis palabras, en presente y sin exclamaciones. Reserva el amarillo para la palabra clave. Funciona con texto3d (piedra), mundo y bloques en noche, numero y frase. Empieza por una pregunta o una amenaza real y termina con la solución.",
+  "voz": {"id": "sharvard", "hablante": "hombre", "velocidad": 0.95, "volumen": 1.0},
+  "subtitulos": {"estilo": "karaoke", "palabras": 3, "tam": 64, "posicion": "abajo"},
+  "tema": {"fondo": "#07090D", "a": "#4A6FA5", "b": "#8FA3BF", "clave": "#FFD21F"},
+  "bpm": 92,
+  "firma": ""
+ },
+ {
+  "id": "neon",
+  "nombre": "Neón",
+  "inspiracion": "Noche eléctrica: tubos de luz magenta y cian sobre negro, suelo que refleja, rejillas en perspectiva y cortes clavados al bombo. Mucho contraste y pocas palabras, enormes.",
+  "instrucciones": "Una idea por pantalla y nunca más de cuatro palabras grandes. Usa texto3d en neon, bandas, cubo y mundo en noche; alterna las tres transiciones. Cambia de escena cada 2 segundos y deja una pausa de 3 antes del final.",
+  "voz": {"id": "ald", "velocidad": 1.1, "volumen": 1.0},
+  "subtitulos": {"estilo": "karaoke", "palabras": 2, "tam": 72, "posicion": "abajo"},
+  "tema": {"fondo": "#07030F", "a": "#FF2E93", "b": "#12E2FF", "clave": "#F6FF3D"},
+  "bpm": 128,
+  "firma": ""
+ },
+ {
+  "id": "cine",
+  "nombre": "Cine",
+  "inspiracion": "Tráiler: negros profundos, luz cálida contra azul frío, letras doradas con peso, planos de 3 a 5 segundos y un crescendo que acaba en un golpe y el título. La información se dosifica: primero el lugar, luego el conflicto y al final el nombre.",
+  "instrucciones": "Narra en tercera persona, con pausas. Escenas de 3 a 5 segundos. texto3d en oro para el título, frase para lo que se cuenta y destello solo una vez, en el giro. No cuentes el final.",
+  "voz": {"id": "sharvard", "hablante": "hombre", "velocidad": 0.9, "volumen": 1.0},
+  "subtitulos": {"estilo": "limpio", "palabras": 5, "tam": 56, "posicion": "abajo"},
+  "tema": {"fondo": "#08090C", "a": "#C8553D", "b": "#3E7C99", "clave": "#F2C14E"},
+  "bpm": 84,
+  "firma": ""
+ },
+ {
+  "id": "minimal",
+  "nombre": "Minimal",
+  "inspiracion": "Mucho aire, un solo color de acento, letra grande y quieta, y movimientos cortos que frenan suave. Cada plano podría ser un cartel. Sin partículas, sin confeti y sin destellos.",
+  "instrucciones": "Una frase de dos a cinco palabras por pantalla. Usa frase, numero, aro y lienzo con una foto; una escena 3D como mucho. Sin exclamaciones ni adjetivos vacíos. Música baja (volumen 0.6).",
+  "voz": {"id": "daniela", "velocidad": 1.0, "volumen": 1.0},
+  "subtitulos": {"estilo": "limpio", "palabras": 4, "tam": 56, "posicion": "abajo"},
+  "tema": {"fondo": "#0D0E10", "a": "#6B7280", "b": "#A8B0BD", "clave": "#F5F5F4"},
+  "bpm": 90,
+  "firma": ""
+ },
+ {
+  "id": "retro",
+  "nombre": "Retro",
+  "inspiracion": "Sala de máquinas de los ochenta: atardecer naranja y rosa, rejilla en el suelo, letras con volumen y marcador de puntos. Ritmo de videojuego: reto, intento, fallo y victoria, con contador y podio.",
+  "instrucciones": "Cuenta el vídeo como una partida: nivel, reto, puntos y final. Usa texto3d en neon u oro, ranking3d, numero y bloques en torre. Vocabulario de juego («nivel 2», «vida extra») sin pasarse.",
+  "voz": {"id": "davefx", "velocidad": 1.05, "volumen": 1.0},
+  "subtitulos": {"estilo": "caja", "palabras": 3, "tam": 62, "posicion": "abajo"},
+  "tema": {"fondo": "#1A0B2E", "a": "#FF5C8A", "b": "#2EC4B6", "clave": "#FF9F1C"},
+  "bpm": 112,
+  "firma": ""
+ }
+]

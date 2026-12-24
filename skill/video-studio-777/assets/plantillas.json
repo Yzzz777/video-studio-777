@@ -1,0 +1,435 @@
+[
+ {
+  "id": "presenta",
+  "nombre": "Presenta tu proyecto",
+  "descripcion": "De un problema a tu solución",
+  "uso": "proyecto",
+  "motion": {
+   "musica": {
+    "bpm": 120,
+    "arranca": 1
+   },
+   "escenas": [
+    {
+     "tipo": "frase",
+     "dur": 3,
+     "texto": "Tu problema\n**de siempre**"
+    },
+    {
+     "tipo": "aro",
+     "dur": 2,
+     "texto": "**Se acabó.**",
+     "transicion": "barrido"
+    },
+    {
+     "tipo": "logo",
+     "dur": 3,
+     "nombre": "Tu marca",
+     "sub": "Lo que hace, en una frase",
+     "destello": true
+    },
+    {
+     "tipo": "lista",
+     "dur": 5,
+     "texto": "Qué te da",
+     "items": [
+      "Primera ventaja",
+      "Segunda ventaja",
+      "Tercera ventaja"
+     ],
+     "transicion": "apertura"
+    },
+    {
+     "tipo": "numero",
+     "dur": 3,
+     "hasta": 100,
+     "texto": "**personas** ya lo usan",
+     "transicion": "barrido"
+    },
+    {
+     "tipo": "cierre",
+     "dur": 4,
+     "nombre": "**Tu marca**",
+     "sub": "Pruébalo hoy",
+     "enlace": "tuweb.com",
+     "destello": true
+    }
+   ]
+  },
+  "momento": 7
+ },
+ {
+  "id": "novedades",
+  "nombre": "Novedades",
+  "descripcion": "Qué trae la nueva versión",
+  "uso": "proyecto",
+  "motion": {
+   "musica": {
+    "bpm": 124,
+    "arranca": 1
+   },
+   "escenas": [
+    {
+     "tipo": "particulas",
+     "dur": 3.5,
+     "texto": "2.0",
+     "sub": "Ya está **aquí**"
+    },
+    {
+     "tipo": "bandas",
+     "dur": 3,
+     "palabras": [
+      "Rápido",
+      "Claro",
+      "Tuyo"
+     ],
+     "transicion": "barrido"
+    },
+    {
+     "tipo": "lista",
+     "dur": 5,
+     "texto": "Lo nuevo",
+     "items": [
+      "Una novedad",
+      "Otra novedad",
+      "Y una más"
+     ]
+    },
+    {
+     "tipo": "comparacion",
+     "dur": 4.5,
+     "texto": "Se nota",
+     "antes": "Como era",
+     "despues": "Como es ahora",
+     "transicion": "apertura"
+    },
+    {
+     "tipo": "cierre",
+     "dur": 4,
+     "nombre": "**Versión 2.0**",
+     "sub": "Actualiza ya",
+     "enlace": "tuweb.com",
+     "destello": true
+    }
+   ]
+  },
+  "momento": 9.5
+ },
+ {
+  "id": "top",
+  "nombre": "Top 3",
+  "descripcion": "Cuenta atrás hasta el primero",
+  "uso": "contenido",
+  "motion": {
+   "musica": {
+    "bpm": 128,
+    "arranca": 0
+   },
+   "escenas": [
+    {
+     "tipo": "frase",
+     "dur": 2.5,
+     "texto": "Los 3 mejores\n**que conozco**"
+    },
+    {
+     "tipo": "numero",
+     "dur": 2.5,
+     "desde": 9,
+     "hasta": 3,
+     "texto": "**Tercer puesto**",
+     "transicion": "barrido"
+    },
+    {
+     "tipo": "numero",
+     "dur": 2.5,
+     "desde": 9,
+     "hasta": 2,
+     "texto": "**Segundo puesto**",
+     "transicion": "zoom"
+    },
+    {
+     "tipo": "numero",
+     "dur": 3,
+     "desde": 9,
+     "hasta": 1,
+     "texto": "**El mejor**",
+     "transicion": "apertura",
+     "destello": true
+    },
+    {
+     "tipo": "grafico",
+     "dur": 4.5,
+     "texto": "Así quedan",
+     "datos": [
+      {
+       "nombre": "Uno",
+       "valor": 95
+      },
+      {
+       "nombre": "Dos",
+       "valor": 80
+      },
+      {
+       "nombre": "Tres",
+       "valor": 64
+      }
+     ],
+     "transicion": "barrido"
+    },
+    {
+     "tipo": "cierre",
+     "dur": 3.5,
+     "nombre": "**Sígueme**",
+     "sub": "Hay más cada semana"
+    }
+   ]
+  },
+  "momento": 9
+ },
+ {
+  "id": "antes",
+  "nombre": "Antes y después",
+  "descripcion": "Enseña un cambio",
+  "uso": "negocio",
+  "motion": {
+   "musica": {
+    "bpm": 116,
+    "arranca": 1
+   },
+   "escenas": [
+    {
+     "tipo": "frase",
+     "dur": 2.5,
+     "texto": "Mira\n**este cambio**"
+    },
+    {
+     "tipo": "comparacion",
+     "dur": 5,
+     "texto": "Antes y después",
+     "antes": "Así estaba",
+     "despues": "Así quedó",
+     "transicion": "apertura",
+     "destello": true
+    },
+    {
+     "tipo": "cita",
+     "dur": 4,
+     "texto": "No me lo creía\nhasta verlo.",
+     "autor": "Alguien contento",
+     "transicion": "barrido"
+    },
+    {
+     "tipo": "cierre",
+     "dur": 4,
+     "nombre": "**Tu negocio**",
+     "sub": "Escríbeme y lo vemos"
+    }
+   ]
+  },
+  "momento": 6.5
+ },
+ {
+  "id": "lanzamiento",
+  "nombre": "Cuenta atrás",
+  "descripcion": "Para un estreno o un evento",
+  "uso": "contenido",
+  "motion": {
+   "musica": {
+    "bpm": 130,
+    "arranca": 1
+   },
+   "escenas": [
+    {
+     "tipo": "cuenta",
+     "dur": 5.5,
+     "desde": 5,
+     "texto": "¡Ya!"
+    },
+    {
+     "tipo": "logo",
+     "dur": 3,
+     "nombre": "Tu estreno",
+     "sub": "El día que tú digas",
+     "destello": true
+    },
+    {
+     "tipo": "orbita",
+     "dur": 5,
+     "texto": "Todo lo que\n**viene**",
+     "items": [
+      {
+       "icono": "evento",
+       "nombre": "Evento"
+      },
+      {
+       "icono": "voz",
+       "nombre": "Directo"
+      },
+      {
+       "icono": "corazon",
+       "nombre": "Sorpresas"
+      },
+      {
+       "icono": "aviso",
+       "nombre": "Aviso"
+      }
+     ],
+     "transicion": "barrido"
+    },
+    {
+     "tipo": "cierre",
+     "dur": 4,
+     "nombre": "**Nos vemos**",
+     "sub": "Activa el aviso",
+     "enlace": "tuweb.com",
+     "transicion": "apertura"
+    }
+   ]
+  },
+  "momento": 7
+ },
+ {
+  "id": "tutorial",
+  "nombre": "Tutorial corto",
+  "descripcion": "Tres pasos claros",
+  "uso": "contenido",
+  "motion": {
+   "musica": {
+    "bpm": 108,
+    "arranca": 1
+   },
+   "escenas": [
+    {
+     "tipo": "frase",
+     "dur": 2.5,
+     "texto": "Aprende esto\n**en 20 segundos**"
+    },
+    {
+     "tipo": "terminal",
+     "dur": 4.5,
+     "texto": "Paso 1\n**Escríbelo**",
+     "comando": "/tu orden aquí",
+     "resultados": [
+      "Primer resultado",
+      "Segundo resultado"
+     ],
+     "boton": "Listo",
+     "transicion": "barrido"
+    },
+    {
+     "tipo": "lista",
+     "dur": 5,
+     "texto": "Paso 2\n**Revisa**",
+     "items": [
+      "Que esté completo",
+      "Que se entienda",
+      "Que funcione"
+     ]
+    },
+    {
+     "tipo": "reloj",
+     "dur": 3.5,
+     "centro": "5",
+     "unidad": "minutos",
+     "texto": "Y en **cinco minutos**\nlo tienes",
+     "transicion": "apertura"
+    },
+    {
+     "tipo": "cierre",
+     "dur": 4,
+     "nombre": "**Guárdalo**",
+     "sub": "Para cuando lo necesites"
+    }
+   ]
+  },
+  "momento": 5.8
+ },
+ {
+  "id": "datos",
+  "nombre": "Cifras que cuentan",
+  "descripcion": "Números grandes y un gráfico",
+  "uso": "negocio",
+  "motion": {
+   "musica": {
+    "bpm": 118,
+    "arranca": 0
+   },
+   "escenas": [
+    {
+     "tipo": "numero",
+     "dur": 3,
+     "hasta": 87,
+     "texto": "de cada 100\n**dicen que sí**",
+     "destello": true
+    },
+    {
+     "tipo": "grafico",
+     "dur": 5,
+     "texto": "Y sigue\n**subiendo**",
+     "datos": [
+      {
+       "nombre": "Enero",
+       "valor": 35
+      },
+      {
+       "nombre": "Febrero",
+       "valor": 58
+      },
+      {
+       "nombre": "Marzo",
+       "valor": 92
+      }
+     ],
+     "transicion": "barrido"
+    },
+    {
+     "tipo": "frase",
+     "dur": 3,
+     "texto": "Los datos\n**no engañan**",
+     "sub": "Cambia estas cifras por las tuyas",
+     "transicion": "apertura"
+    },
+    {
+     "tipo": "cierre",
+     "dur": 4,
+     "nombre": "**Tu marca**",
+     "sub": "La fuente de tus datos"
+    }
+   ]
+  },
+  "momento": 7
+ },
+ {
+  "id": "cita",
+  "nombre": "Frase con fuerza",
+  "descripcion": "Una idea, bien contada",
+  "uso": "contenido",
+  "motion": {
+   "musica": {
+    "bpm": 90,
+    "arranca": 1
+   },
+   "escenas": [
+    {
+     "tipo": "aro",
+     "dur": 2.5,
+     "texto": "**Escucha**"
+    },
+    {
+     "tipo": "cita",
+     "dur": 5,
+     "texto": "Escribe aquí la frase\nque quieres que recuerden.",
+     "autor": "Tu nombre",
+     "transicion": "apertura"
+    },
+    {
+     "tipo": "cierre",
+     "dur": 3.5,
+     "nombre": "**Tu nombre**",
+     "sub": "Sígueme para más"
+    }
+   ]
+  },
+  "momento": 6
+ }
+]

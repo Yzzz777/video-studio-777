@@ -1,0 +1,27 @@
+{
+  "manifest_version": "0.3",
+  "name": "video-studio-777",
+  "display_name": "Video Studio 777",
+  "version": "0.4.0",
+  "description": "Edita y crea vídeos en tu propio PC desde Claude. La primera vez se instala sola, con tu permiso.",
+  "long_description": "Video Studio 777 es un editor de vídeo para Windows que trabaja en tu equipo. Si no está instalado, Claude te enseña qué hay que descargar (Python, FFmpeg y las voces que elijas), te pregunta la carpeta y si quieres un acceso directo, y lo instala cuando digas que sí. Después puedes pedirle vídeos y ver cómo los edita en la aplicación. No pide contraseñas ni sube tus vídeos a ningún sitio.",
+  "author": { "name": "! Yzzzzz" },
+  "icon": "icono.png",
+  "keywords": ["vídeo", "edición", "motion graphics", "subtítulos", "voz"],
+  "server": {
+    "type": "binary",
+    "entry_point": "Instalador777.exe",
+    "mcp_config": {
+      "command": "${__dirname}/Instalador777.exe",
+      "args": ["--mcp"],
+      "env": {}
+    }
+  },
+  "tools": [
+    { "name": "estado", "description": "Qué hay instalado, qué falta y cómo va la instalación." },
+    { "name": "instalar", "description": "Enseña las descargas, pregunta y, con el sí de la persona, instala Video Studio 777." },
+    { "name": "abrir_app", "description": "Abre Video Studio 777." }
+  ],
+  "tools_generated": true,
+  "compatibility": { "platforms": ["win32"] }
+}

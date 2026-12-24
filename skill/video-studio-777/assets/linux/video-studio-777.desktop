@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Video Studio 777
+Comment=Edita y crea vídeos en tu equipo, con tu propia IA
+Exec=video-studio-777
+Icon=video-studio-777
+Categories=AudioVideo;Video;AudioVideoEditing;
+Terminal=false

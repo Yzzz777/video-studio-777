@@ -1,0 +1,37 @@
+[package]
+name = "video-studio-777"
+version = "0.5.0"
+edition = "2024"
+description = "Video Studio 777, editor de vídeo local con IA"
+authors = ["! Yzzzzz"]
+publish = false
+
+[[bin]]
+name = "VideoStudio777"
+path = "src/main.rs"
+
+[dependencies]
+eframe = { version = "0.38", default-features = false, features = ["glow"] }
+egui = { version = "0.38", default-features = false }
+serde_json = { version = "1", features = ["preserve_order"] }
+image = { version = "0.25", default-features = false, features = ["jpeg", "png"] }
+epaint = { version = "0.38", default-features = false }
+emath = { version = "0.38", default-features = false }
+
+[target.'cfg(windows)'.dependencies]
+windows-sys = { version = "0.61", features = ["Win32_Foundation", "Win32_Media", "Win32_Media_Audio", "Win32_System_SystemInformation", "Win32_System_Threading", "Win32_UI_Controls_Dialogs", "Win32_UI_Shell", "Win32_UI_Shell_Common", "Win32_System_Com", "Win32_UI_WindowsAndMessaging", "Win32_System_ProcessStatus"] }
+
+[target.'cfg(unix)'.dependencies]
+eframe = { version = "0.38", default-features = false, features = ["glow", "x11", "wayland", "default_fonts"] }
+libloading = "0.8"
+
+[profile.release]
+opt-level = 2
+lto = false
+incremental = true
+codegen-units = 16
+panic = "abort"
+strip = true
+
+[patch.crates-io]
+windows-link = { path = "windows-link" }

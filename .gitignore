@@ -1,0 +1,10 @@
+__pycache__/
+*.pyc
+target/
+proyectos/
+salidas/
+.env*
+*.key
+*.pem
+TOKENS*
+carpeta.txt

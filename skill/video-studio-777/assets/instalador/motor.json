@@ -1,0 +1,35 @@
+{
+ "python": {
+  "tipo": "base",
+  "titulo": "Python 3.14.11 (paquete embebido x64)",
+  "version": "3.14.11",
+  "destino": "motor/python",
+  "licencia": "PSF-2.0",
+  "necesita": ["python.exe", "python314.dll", "python314.zip", "python314._pth"],
+  "archivos": [
+   {
+    "nombre": "python-3.14.11-embed-amd64.zip",
+    "url": "https://www.python.org/ftp/python/3.14.11/python-3.14.11-embed-amd64.zip",
+    "bytes": 12663205,
+    "sha256": "52b9775fe08eb7344068fb2ea161482cd78fdccbbe921603271cd60aaaec5964"
+   }
+  ]
+ },
+ "ffmpeg": {
+  "tipo": "base",
+  "titulo": "FFmpeg 9.0.2 essentials (gyan.dev)",
+  "version": "9.0.2",
+  "destino": "motor/ffmpeg",
+  "licencia": "GPL-3.0",
+  "necesita": ["ffmpeg.exe", "ffprobe.exe"],
+  "archivos": [
+   {
+    "nombre": "ffmpeg-9.0.2-essentials_build.zip",
+    "url": "https://github.com/GyanD/codexffmpeg/releases/download/9.0.2/ffmpeg-9.0.2-essentials_build.zip",
+    "bytes": 114768076,
+    "sha256": "60f467265b1e312373dbcd92200c2618a74850f98d3d078e94296bb3fa2047ba",
+    "extrae": {"*/bin/ffmpeg.exe": "ffmpeg.exe", "*/bin/ffprobe.exe": "ffprobe.exe", "*/LICENSE": "LICENSE"}
+   }
+  ]
+ }
+}
