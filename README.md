@@ -4,6 +4,8 @@ Edita y crea vídeos en tu equipo, con tu propia IA. Es una skill para Claude Co
 
 Web oficial: **[jrsystem7777.com](https://jrsystem7777.com)** · Creado por **¡! Yzzzzz** (SYSTEM 777)
 
+![El editor, con la línea de tiempo y el chat con la IA](fotos/editor.png)
+
 ## Qué hace
 
 - **Editor** con línea de tiempo, capas, pegatinas, textos, transiciones, efectos, fondos y sonidos.
@@ -13,6 +15,8 @@ Web oficial: **[jrsystem7777.com](https://jrsystem7777.com)** · Creado por **¡
 - **IA con tu propia suscripción:** inicias sesión tú y ves con un cursor lo que toca cada agente.
 - **Estilos:** elige uno incluido o crea el tuyo a partir de un creador que te guste.
 - **Tus originales no se tocan** y la edición se puede deshacer.
+
+![Pantalla de inicio con las plantillas](fotos/inicio.png)
 
 El proceso es local. Solo se usa internet para descargar lo que tú aceptes y para hablar con la IA que elijas.
 
