@@ -11,6 +11,7 @@ if [ -n "$APPIMAGE" ]; then # la AppImage se monta en una carpeta que desaparece
   fi
   APP="$P"; unset APPIMAGE APPDIR
 fi
+if [ -d "$APP/lib" ] && ! ldconfig -p 2>/dev/null | grep -q libxkbcommon-x11.so.0; then export LD_LIBRARY_PATH="$APP/lib${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"; fi
 export VS777_APP="$APP/lanzar.sh"
 ln -sfn "$APP/lanzar.sh" "$VS777_CASA/VideoStudio777"
 for p in python ffmpeg; do ln -sfn "$APP/motor/$p" "$VS777_CASA/motor/$p"; done

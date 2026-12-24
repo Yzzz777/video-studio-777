@@ -1,6 +1,7 @@
 package main
 
 import (
+	"archive/zip"
 	"context"
 	"errors"
 	"fmt"
@@ -13,6 +14,7 @@ import (
 	"sort"
 	"strconv"
 	"strings"
+	"sync"
 	"sync/atomic"
 	"syscall"
 	"time"
@@ -138,7 +140,40 @@ func buscaOrigen(exe string) Origen {
 		}
 		dir = filepath.Dir(dir)
 	}
-	return Origen{}
+	dentroDe.Do(func() { dentroOrg = sacaDeSi(exe) })
+	return dentroOrg
+}
+
+var (
+	dentroDe  sync.Once
+	dentroOrg Origen
+)
+
+const prefijoTemporal = "VideoStudio777-"
+
+// sacaDeSi abre lo que el propio .exe lleva detrás: así basta con descargar un solo archivo.
+func sacaDeSi(exe string) Origen {
+	z, err := zip.OpenReader(exe)
+	if err != nil {
+		return Origen{}
+	}
+	z.Close()
+	viejas, _ := filepath.Glob(filepath.Join(os.TempDir(), prefijoTemporal+"*"))
+	for _, v := range viejas { // restos de otras veces
+		if st, err := os.Stat(v); err == nil && st.IsDir() && time.Since(st.ModTime()) > 24*time.Hour {
+			os.RemoveAll(v)
+		}
+	}
+	t, err := os.MkdirTemp("", prefijoTemporal)
+	if err != nil {
+		return Origen{}
+	}
+	s := filepath.Join(t, nombre)
+	if err := extrae(exe, t, nil, marcha{context.Background(), func(int64) {}}); err != nil || !esSkill(s) {
+		os.RemoveAll(t)
+		return Origen{}
+	}
+	return Origen{skill: s, app: filepath.Join(s, "app", exeApp)}
 }
 
 var reVersion = regexp.MustCompile(`(?m)^VERSION\s*=\s*"([\d.]+)"`)

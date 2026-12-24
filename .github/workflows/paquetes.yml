@@ -1,0 +1,83 @@
+name: Paquetes
+on:
+  workflow_dispatch:
+  push:
+    tags: ["v*"]
+permissions:
+  contents: write
+jobs:
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.14" }
+      - uses: actions/setup-go@v5
+        with: { go-version-file: skill/video-studio-777/assets/instalador/go.mod, cache: false }
+      - name: Pruebas del instalador
+        run: go test .
+        working-directory: skill/video-studio-777/assets/instalador
+        env: { GOFLAGS: -mod=mod }
+      - name: Crear los archivos
+        run: python skill/video-studio-777/scripts/build_app.py salida --publicar
+      - name: Instalar en este Windows limpio con el .exe solo
+        shell: bash
+        run: |
+          mkdir solo && cp salida/Instalador777.exe solo/ && cd solo
+          ./Instalador777.exe --json --si --sin-voces --no-abrir --destino "$(cygpath -w "$PWD/Video Studio 777")" | tee registro.txt | tail -1
+          tail -1 registro.txt | python -c "import json,sys; r=json.loads(sys.stdin.buffer.read()); assert r['ok'], r"
+          "Video Studio 777/motor/python/python.exe" "Video Studio 777/skill/video-studio-777/scripts/vs777.py" doctor
+      - uses: actions/upload-artifact@v4
+        with:
+          name: windows
+          path: |
+            salida/Instalador777.exe
+            salida/VideoStudio777.mcpb
+            salida/video-studio-777.skill
+            salida/SHA256SUMS-windows
+  linux:
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Herramientas
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y rpm rsync xvfb libgl1-mesa-dri libxkbcommon-x11-0 libxcursor1
+          rustup toolchain install stable --profile minimal && rustup default stable
+      - name: Crear los paquetes
+        run: bash skill/video-studio-777/assets/linux/empaquetar.sh salida
+      - uses: actions/upload-artifact@v4
+        with: { name: linux, path: salida }
+      - name: Instalar el .deb y abrir la aplicación
+        run: |
+          sudo apt-get install -y ./salida/*.deb
+          video-studio-777 --motor doctor
+          printf 'espera 6000\nfoto %s/foto/deb.png\nespera 2000\ncierra\n' "$PWD" > guion.txt; mkdir foto
+          VS777_GUION="$PWD/guion.txt" timeout 90 xvfb-run -a -s "-screen 0 1366x768x24" video-studio-777
+          test -s foto/deb.png
+      - name: Abrir la AppImage
+        run: |
+          chmod +x salida/*.AppImage; export XDG_DATA_HOME="$PWD/datos" APPIMAGE_EXTRACT_AND_RUN=1 APPIMAGE="$(ls "$PWD"/salida/*.AppImage)"
+          sed -i 's/deb.png/appimage.png/' guion.txt
+          VS777_GUION="$PWD/guion.txt" timeout 120 xvfb-run -a -s "-screen 0 1366x768x24" "$APPIMAGE"
+          test -s foto/appimage.png
+      - name: Instalar el .rpm en Fedora
+        run: docker run --rm -v "$PWD/salida:/s:ro" fedora:latest sh -c 'dnf install -y /s/*.rpm >/dev/null && video-studio-777 --motor doctor'
+      - name: Pruebas del motor en Linux
+        run: cd tests && PATH="/opt/video-studio-777/motor/ffmpeg:$PATH" /opt/video-studio-777/motor/python/bin/python3 -m unittest test_logica test_control test_motion test_capas
+        env: { VS777_SKILL: "${{ github.workspace }}/skill/video-studio-777" }
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: fotos-linux, path: foto }
+  publicar:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: [windows, linux]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { path: todo }
+      - run: |
+          cp todo/linux/SHA256SUMS todo/linux/SHA256SUMS-linux
+          gh release create "$GITHUB_REF_NAME" --title "Video Studio 777 ${GITHUB_REF_NAME#v}" --notes-file NOTAS.md todo/windows/* todo/linux/*.deb todo/linux/*.rpm todo/linux/*.AppImage todo/linux/SHA256SUMS-linux
+        env: { GH_TOKEN: "${{ github.token }}" }

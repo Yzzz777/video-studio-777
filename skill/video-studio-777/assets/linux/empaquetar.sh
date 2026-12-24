@@ -25,7 +25,7 @@ Version: $V
 Architecture: amd64
 Maintainer: Yzzzzz <noreply@jrsystem7777.com>
 Installed-Size: $(du -sk "$T/raiz" | cut -f1)
-Depends: libc6 (>= 2.35), libgl1, libxkbcommon0, libasound2 | libasound2t64
+Depends: libc6 (>= 2.35), libgl1, libegl1, libxkbcommon0, libxkbcommon-x11-0, libx11-6, libx11-xcb1, libxcursor1, libxi6, libxrandr2, libwayland-client0, libwayland-egl1, libasound2 | libasound2t64
 Recommends: chromium | google-chrome-stable | microsoft-edge-stable, zenity | kdialog, fonts-noto-core | fonts-dejavu-core
 Section: video
 Priority: optional
@@ -43,7 +43,7 @@ Summary: Editor de vídeo local con IA
 License: MIT AND GPL-3.0-or-later AND Apache-2.0
 URL: https://jrsystem7777.com
 AutoReqProv: no
-Requires: libxkbcommon, alsa-lib, mesa-libGL
+Requires: libxkbcommon.so.0()(64bit), libxkbcommon-x11.so.0()(64bit), libX11.so.6()(64bit), libX11-xcb.so.1()(64bit), libXcursor.so.1()(64bit), libXi.so.6()(64bit), libGL.so.1()(64bit), libEGL.so.1()(64bit), libwayland-client.so.0()(64bit), libasound.so.2()(64bit)
 Recommends: chromium, zenity
 %global debug_package %{nil}
 %global __os_install_post %{nil}
@@ -61,6 +61,7 @@ X
 rpmbuild -bb --define "_topdir $T/rpm" --define "_binary_payload w9.xzdio" "$T/$N.spec"; cp "$T"/rpm/RPMS/x86_64/*.rpm "$OUT/"
 # AppImage
 A="$T/AppDir"; mkdir -p "$A"; cp -a "$O/." "$A/"; cp "$SKILL/assets/linux/$N.desktop" "$A/"; cp "$SKILL/assets/app/icono.png" "$A/$N.png"; ln -s lanzar.sh "$A/AppRun"
+mkdir -p "$A/lib"; for l in libxkbcommon-x11.so.0 libxcb-xkb.so.1 libXcursor.so.1; do cp -L "/usr/lib/x86_64-linux-gnu/$l" "$A/lib/"; done # solo se usan si faltan en el equipo
 baja https://github.com/AppImage/appimagetool/releases/download/continuous/appimagetool-x86_64.AppImage "$T/ait"; chmod +x "$T/ait"
 ARCH=x86_64 "$T/ait" --appimage-extract-and-run "$A" "$OUT/VideoStudio777-$V-x86_64.AppImage"
 (cd "$OUT" && sha256sum ./*.deb ./*.rpm ./*.AppImage > SHA256SUMS && ls -la)

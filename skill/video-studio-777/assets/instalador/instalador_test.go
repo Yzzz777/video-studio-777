@@ -583,3 +583,19 @@ func TestServidoresOficiales(t *testing.T) {
 		}
 	}
 }
+
+// Descargado él solo, el instalador saca de sí mismo la skill y la aplicación.
+func TestSacaDeSiLoQueLlevaDetras(t *testing.T) {
+	d := t.TempDir()
+	t.Setenv("TMP", d)
+	t.Setenv("TEMP", d)
+	s := nombre + "/"
+	exe := filepath.Join(d, exeYo)
+	pon(t, exe, "MZ programa"+string(paquete(map[string]string{s + "SKILL.md": "skill", s + "scripts/vs777.py": "py", s + "assets/recursos.json": "{}", s + "app/" + exeApp: "app"})))
+	o := sacaDeSi(exe)
+	vale(t, esSkill(o.skill) && lee1(o.app) == "app" && o.carpeta == "", "no saca lo que lleva dentro: %+v", o)
+	pon(t, exe, "MZ programa")
+	vale(t, sacaDeSi(exe) == Origen{}, "inventa un origen")
+	pon(t, exe, "MZ"+string(paquete(map[string]string{"../fuera.txt": "x"})))
+	vale(t, sacaDeSi(exe) == Origen{} && !hay(filepath.Join(filepath.Dir(d), "fuera.txt")), "acepta rutas peligrosas")
+}

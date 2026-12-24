@@ -194,8 +194,8 @@ func TestCancelaYSigue(t *testing.T) {
 		i.ctx = ctx
 		return i, i.haz(i.piezas())
 	}
-	b.lento("/ff.zip", 10, 100*time.Millisecond)
-	ctx, para := context.WithTimeout(context.Background(), 400*time.Millisecond)
+	b.lento("/ff.zip", 10, 300*time.Millisecond)
+	ctx, para := context.WithTimeout(context.Background(), 1500*time.Millisecond)
 	defer para()
 	i, err := hace(ctx)
 	vale(t, err != nil && strings.Contains(err.Error(), "cancelado") && !hay(filepath.Join(i.raiz, exeApp)), "cancelar: %v", err)
