@@ -1,4 +1,9 @@
-**Corregido: «No está en este equipo» aunque tengas Claude**
+**Nuevo en la 0.5.3: busca Claude en todos los discos**
+
+- Si Claude no está en sus carpetas normales, se recorren los discos del equipo hasta encontrarlo. En la aplicación puede tardar hasta dos minutos y solo se hace si hace falta.
+- Solo se usa un `claude.exe` con la firma digital de Anthropic, no cualquier archivo con ese nombre.
+
+**Corregido desde la 0.5.2: «No está en este equipo» aunque tengas Claude**
 
 - **Qué pasaba:** el instalador y la aplicación solo buscaban el Claude Code de terminal. Si tenías la aplicación Claude para Windows, que lo lleva dentro, salía «No he encontrado ninguna IA» y no se ponían ni la skill ni la conexión MCP.
 - **Ahora** se busca en la aplicación de Claude, en la terminal, en las extensiones de los editores y en los instaladores habituales (npm, WinGet, Scoop, Bun, pnpm, Volta).

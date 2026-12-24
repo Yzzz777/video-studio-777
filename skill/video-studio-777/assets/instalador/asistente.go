@@ -186,7 +186,7 @@ func (a *asistente) carpeta() {
 				fila("Hace falta", "unos "+mb(n<<20)+" y hay "+gib(a.i.eq.Disco<<20)+" libres en "+filepath.VolumeName(a.i.raiz), map[bool]uint32{true: cTexto, false: cMalo}[a.i.eq.Disco > n])
 			}
 			if a.mirando {
-				v.escribe(l, "Mirando la carpeta…", xV, y+6, contV, 22, "normal", cSuave, tUna)
+				v.escribe(l, "Mirando la carpeta y buscando Claude…", xV, y+6, contV, 22, "normal", cSuave, tUna)
 			} else if a.aviso != "" {
 				v.parrafo(l, a.aviso, xV, y+6, contV, "normal", cMalo)
 			} else if a.ojo != "" {
@@ -303,7 +303,7 @@ func (a *asistente) opciones() {
 			rotulo("TU IA", 352)
 			t := "Pone la skill y la conexión MCP con la sesión que ya tengas. No pide ni guarda contraseñas."
 			if len(con) == 0 {
-				t = "No veo Claude en este equipo. Dejo puestas la skill y la conexión: aparecerán cuando lo abras."
+				t = "He buscado en tus discos y no veo Claude Code. Dejo puestas la skill y la conexión: aparecerán cuando lo abras."
 			}
 			if i.eq.IA["opencode"] != "" {
 				t += " OpenCode se conecta a mano."

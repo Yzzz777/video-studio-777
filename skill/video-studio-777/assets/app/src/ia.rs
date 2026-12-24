@@ -20,11 +20,52 @@ pub const MARCAS: [Marca; 4] = [
 pub enum Ev { Texto(String), Paso { quien: String, que: String }, Agente(String), Sesion(String), Fin { error: Option<String> }, Cuenta { id: String, dentro: bool, detalle: String } }
 
 /// Busca el programa de una IA en el PATH, donde lo dejan los instaladores habituales y, si es Claude, dentro de su aplicación.
+static HALLADO: Mutex<Option<PathBuf>> = Mutex::new(None);
+static BUSCANDO: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+
 pub fn busca(exe: &str) -> Option<PathBuf> {
     // en WindowsApps está la ventana de Claude, no Claude Code
     let camino = env::var_os("PATH").map(|p| env::split_paths(&p).filter(|d| !d.to_string_lossy().to_lowercase().contains("windowsapps")).collect()).unwrap_or_default();
-    busca_en(exe, camino, &mi_casa())
+    busca_en(exe, camino, &mi_casa()).or_else(|| (exe == "claude").then(|| HALLADO.lock().unwrap().clone()).flatten().filter(|p| p.is_file()))
 }
+
+/// La última oportunidad: mira todos los discos. Lo que encuentra queda apuntado, y si no hay nada no repite hasta mañana.
+fn a_fondo(m: &Motor) -> Option<PathBuf> {
+    let nota = m.casa.raiz.join("motor/claude.txt");
+    if let Ok(t) = fs::read_to_string(&nota) {
+        let p = PathBuf::from(t.trim());
+        if p.is_file() { return Some(p); }
+        if t.trim().is_empty() && fs::metadata(&nota).and_then(|x| x.modified()).ok().and_then(|x| x.elapsed().ok()).is_some_and(|x| x.as_secs() < 86400) { return None; }
+    }
+    let mut raices = vec![mi_casa()];
+    raices.extend(crate::sistema::discos());
+    let r = recorre(&raices, std::time::Instant::now() + std::time::Duration::from_secs(120), &crate::sistema::es_de_anthropic);
+    let _ = fs::create_dir_all(m.casa.raiz.join("motor"));
+    let _ = fs::write(&nota, r.as_ref().map(|p| p.to_string_lossy().into_owned()).unwrap_or_default());
+    r
+}
+
+/// Busca el programa carpeta a carpeta, sin seguir enlaces ni repetir. Solo vale el que esté firmado.
+fn recorre(raices: &[PathBuf], tope: std::time::Instant, vale: &dyn Fn(&Path) -> bool) -> Option<PathBuf> {
+    let exe = if cfg!(windows) { "claude.exe" } else { "claude" };
+    for (n, raiz) in raices.iter().enumerate() {
+        let mut cola = std::collections::VecDeque::from([raiz.clone()]);
+        while let Some(d) = cola.pop_front() {
+            if std::time::Instant::now() > tope { return None; }
+            for f in fs::read_dir(&d).into_iter().flatten().flatten() {
+                let (Ok(t), nombre) = (f.file_type(), f.file_name().to_string_lossy().to_lowercase()) else { continue };
+                let p = f.path();
+                if t.is_dir() {
+                    if !["windows", "windowsapps", "temp", "$recycle.bin", "system volume information", "proc", "sys", "dev"].contains(&nombre.as_str()) && !raices[..n].contains(&p) { cola.push_back(p); }
+                } else if t.is_file() && nombre == exe && !d.join("resources/app.asar").exists() && vale(&p) { return Some(p); } // con app.asar al lado es la ventana de Claude
+            }
+        }
+    }
+    None
+}
+
+/// Vuelve a buscar desde cero, también en los discos.
+pub fn rebusca(m: &Motor, id: &'static str) { if id == "claude" { let _ = fs::remove_file(m.casa.raiz.join("motor/claude.txt")); } cuenta(m, id); }
 
 fn busca_en(exe: &str, mut dirs: Vec<PathBuf>, casa: &Path) -> Option<PathBuf> {
     dirs.extend([".local/bin", ".claude/local", ".claude/local/node_modules/.bin", ".npm-global/bin", ".bun/bin", ".opencode/bin", ".volta/bin"].map(|d| casa.join(d)));
@@ -73,7 +114,16 @@ pub fn cuenta(m: &Motor, id: &'static str) {
     let m = m.clone();
     thread::spawn(move || {
         let marca = MARCAS.iter().find(|x| x.id == id).unwrap();
-        let (dentro, detalle) = match busca(marca.exe) {
+        let mut exe = busca(marca.exe);
+        if exe.is_none() && id == "claude" && cfg!(windows) {
+            if BUSCANDO.swap(true, std::sync::atomic::Ordering::SeqCst) { return; } // ya hay otra búsqueda en marcha
+            let _ = m.tx.send(Msg::Ia(Ev::Cuenta { id: id.into(), dentro: false, detalle: "buscando".into() }));
+            m.ctx.request_repaint();
+            exe = a_fondo(&m);
+            HALLADO.lock().unwrap().clone_from(&exe);
+            BUSCANDO.store(false, std::sync::atomic::Ordering::SeqCst);
+        }
+        let (dentro, detalle) = match exe {
             None if id == "claude" && solo_escritorio() => (false, "sin code".to_owned()),
             None => (false, "no instalado".to_owned()),
             Some(p) if id == "claude" => {
@@ -304,6 +354,11 @@ mod pruebas {
             assert_eq!(busca_en("claude", vec![], &casa).map(|p| p.canonicalize().unwrap()), Some(f.canonicalize().unwrap()));
             thread::sleep(std::time::Duration::from_millis(30));
         }
+        let en = |t: u64, si: bool| recorre(&[casa.join("nada"), casa.clone()], std::time::Instant::now() + std::time::Duration::from_secs(t), &|_| si);
+        assert!(en(30, true).is_some() && en(30, false).is_none() && en(0, true).is_none());
+        fs::create_dir_all(casa.join(".local/bin/resources")).unwrap();
+        fs::write(casa.join(".local/bin/resources/app.asar"), "x").unwrap();
+        assert!(!en(30, true).unwrap().starts_with(casa.join(".local"))); // esa es la ventana de Claude
         let _ = fs::remove_dir_all(&casa);
     }
 }

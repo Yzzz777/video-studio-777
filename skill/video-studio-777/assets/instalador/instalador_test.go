@@ -437,6 +437,13 @@ func TestClaudeDeLaAplicacion(t *testing.T) {
 		return i.busca("claude")
 	}
 	vale(t, mira() == "", "no hay ninguno y dice %q", mira())
+	raro := filepath.Join(b.casa, "Juegos", "otra carpeta", "claude.exe") // un archivo cualquiera con ese nombre no vale
+	pon(t, raro, "x")
+	vale(t, mira() == "", "ha aceptado un claude.exe sin firmar")
+	pon(t, filepath.Join(b.casa, "App", "resources", "app.asar"), "x")
+	pon(t, filepath.Join(b.casa, "App", "claude.exe"), "la ventana")
+	vale(t, misma(recorre([]string{b.casa}, time.Now().Add(time.Minute), func(string) bool { return true }), raro), "no lo encuentra recorriendo las carpetas")
+	vale(t, recorre([]string{b.casa}, time.Now().Add(-time.Second), func(string) bool { return true }) == "", "no respeta el tiempo")
 	pon(t, filepath.Join(b.casa, "AppData/Local/Microsoft/WindowsApps/claude.exe"), "la ventana")
 	vale(t, mira() == "", "ha tomado la ventana de Claude por Claude Code")
 	for _, d := range []string{".vscode/extensions/anthropic.claude-code-2.1.0-win32-x64/resources/native-binary", "AppData/Local/Packages/Claude_abc/LocalCache/Roaming/Claude/claude-code/2.1.1",

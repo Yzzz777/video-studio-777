@@ -113,7 +113,10 @@ func (i *Instalador) busca(exe string) string {
 		}
 	}
 	if exe == "claude" {
-		return i.claudeDentro()
+		if p := i.claudeDentro(); p != "" {
+			return p
+		}
+		return i.claudeAFondo()
 	}
 	return ""
 }

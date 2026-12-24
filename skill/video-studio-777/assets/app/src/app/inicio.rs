@@ -74,19 +74,20 @@ impl Estudio {
                 let on = q.hovered() || q.has_focus();
                 ui.painter().rect(r, 12, if on { PANEL2 } else { PANEL }, Stroke::new(if x.id == "claude" { 1.6 } else { 1.0 }, if on || x.id == "claude" { ACENTO } else { LINEA }), StrokeKind::Inside);
                 ui.painter().text(r.min + vec2(20.0, 9.0), Align2::LEFT_TOP, x.nombre, fuerte(16.0), TEXTO);
-                let (s, k) = match &c { None => ("Comprobando…".to_owned(), SUAVE), Some((true, d)) if x.id == "claude" => (format!("Sesión iniciada · {d}"), VERDE), Some((true, _)) => ("Instalado · conexión experimental".into(), SUAVE), Some((false, d)) if d == "no instalado" => ("No está en este equipo".into(), SUAVE), Some((false, d)) if d == "sin code" => ("Abre Claude y entra una vez en su pestaña Code".into(), ORO), _ => ("Sin sesión".into(), ORO) };
+                let (s, k) = match &c { None => ("Comprobando…".to_owned(), SUAVE), Some((true, d)) if x.id == "claude" => (format!("Sesión iniciada · {d}"), VERDE), Some((true, _)) => ("Instalado · conexión experimental".into(), SUAVE), Some((false, d)) if d == "no instalado" => ("No está en este equipo".into(), SUAVE), Some((false, d)) if d == "buscando" => ("Buscándolo en tus discos…".into(), SUAVE), Some((false, d)) if d == "sin code" => ("Abre Claude y entra una vez en su pestaña Code".into(), ORO), _ => ("Sin sesión".into(), ORO) };
                 ui.painter().text(r.min + vec2(20.0, 32.0), Align2::LEFT_TOP, s, normal(12.5), k);
                 let fuera = c.as_ref().is_some_and(|c| c.1 == "no instalado" || c.1 == "sin code");
                 let listo = c.as_ref().is_some_and(|c| c.0);
-                ui.painter().text(r.right_center() - vec2(20.0, 0.0), Align2::RIGHT_CENTER, if fuera { "Cómo instalarlo" } else if listo { "Continuar" } else { "Iniciar sesión" }, fuerte(14.0), if listo { ACENTO } else { TEXTO });
-                if q.on_hover_cursor(CursorIcon::PointingHand).clicked() { if fuera { ui.ctx().open_url(OpenUrl::new_tab(x.web)); } else { ac = Some((x.id, listo)); } }
+                let espera = c.as_ref().is_none_or(|c| c.1 == "buscando");
+                ui.painter().text(r.right_center() - vec2(20.0, 0.0), Align2::RIGHT_CENTER, if espera { "" } else if fuera { "Cómo instalarlo" } else if listo { "Continuar" } else { "Iniciar sesión" }, fuerte(14.0), if listo { ACENTO } else { TEXTO });
+                if q.on_hover_cursor(CursorIcon::PointingHand).clicked() && !espera { if fuera { ui.ctx().open_url(OpenUrl::new_tab(x.web)); } else { ac = Some((x.id, listo)); } }
                 ui.add_space(3.0);
             }
             ui.add_space(8.0);
             ui.label(rt("El inicio de sesión lo hace el programa oficial de cada IA. Esta aplicación no ve ni guarda tus contraseñas.", 12.5, SUAVE));
             ui.add_space(6.0);
             if boton(ui, "Copiar conexión MCP", Tono::Plano).on_hover_text("Para añadirla tú en Claude u otra IA. Funciona en tu equipo, así que no tiene dirección web.").clicked() { ui.ctx().copy_text(ia::conexion(&self.m)); self.avisa("Conexión copiada. Pégasela a tu IA y pídele que la añada."); }
-            if boton(ui, "Volver a buscar", Tono::Plano).on_hover_text("Si acabas de instalar tu IA o de entrar en ella").clicked() { self.cuentas.clear(); for x in &MARCAS { ia::cuenta(&self.m, x.id); } }
+            if boton(ui, "Volver a buscar", Tono::Plano).on_hover_text("Si acabas de instalar tu IA o de entrar en ella").clicked() { self.cuentas.clear(); for x in &MARCAS { ia::rebusca(&self.m, x.id); } }
             if boton(ui, "Seguir sin IA", Tono::Plano).clicked() { self.prefs["sin_ia"] = json!(true); self.guarda_prefs(); }
         });
         if let Some((id, listo)) = ac {

@@ -44,11 +44,11 @@ impl Estudio {
         if let Some((false, d)) = self.cuentas.get(self.marca).cloned() {
             Frame::new().fill(PANEL2).corner_radius(10).inner_margin(10).show(ui, |ui| {
                 ui.set_width(ui.available_width());
-                ui.add(Label::new(rt(if d == "sin code" { "Abre Claude, entra una vez en su pestaña Code y vuelve a comprobar.".to_owned() } else if d == "no instalado" { format!("{} no está en este equipo.", info.nombre) } else { format!("Inicia sesión en {} para pedirle cambios.", info.nombre) }, 13.0, TEXTO)).wrap());
+                ui.add(Label::new(rt(if d == "buscando" { "Buscando Claude en tus discos…".to_owned() } else if d == "sin code" { "Abre Claude, entra una vez en su pestaña Code y vuelve a comprobar.".to_owned() } else if d == "no instalado" { format!("{} no está en este equipo.", info.nombre) } else { format!("Inicia sesión en {} para pedirle cambios.", info.nombre) }, 13.0, TEXTO)).wrap());
                 ui.horizontal(|ui| {
-                    if d == "sin code" {} else if d == "no instalado" { if boton(ui, "Cómo instalarlo", Tono::Principal).clicked() { ui.ctx().open_url(OpenUrl::new_tab(info.web)); } }
+                    if d == "sin code" || d == "buscando" {} else if d == "no instalado" { if boton(ui, "Cómo instalarlo", Tono::Principal).clicked() { ui.ctx().open_url(OpenUrl::new_tab(info.web)); } }
                     else if boton(ui, "Iniciar sesión", Tono::Principal).on_hover_text("Abre el inicio de sesión oficial").clicked() { if let Err(e) = ia::entra(self.marca) { self.avisa(e); } }
-                    if boton(ui, "Volver a comprobar", Tono::Plano).clicked() { self.cuentas.remove(self.marca); ia::cuenta(&self.m, info.id); }
+                    if boton(ui, "Volver a comprobar", Tono::Plano).clicked() { self.cuentas.remove(self.marca); ia::rebusca(&self.m, info.id); }
                 });
             });
         }

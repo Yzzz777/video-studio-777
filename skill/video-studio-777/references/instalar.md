@@ -45,7 +45,8 @@ Códigos: 0 bien, 1 fallo (haz lo que diga `que_hacer`), 2 opción no válida, 3
 - `visual_c` en falso: las voces y los subtítulos necesitan Microsoft Visual C++ x64. Dale el enlace oficial del aviso.
 - `opencode`: se conecta a mano. Enseña `archivo` y `anadir`, y edítalo solo si te lo pide.
 - `mcp`: con `claude` y `claude-escritorio` en `puesto` o `ya estaba`, la conexión está lista. Se busca Claude Code en el PATH, en las
-  carpetas habituales, dentro de la aplicación de Claude para Windows y en las extensiones de los editores. Si no aparece, la
+  carpetas habituales, dentro de la aplicación de Claude para Windows en las extensiones de los editores y, por último, en todos los
+  discos (solo vale si lleva la firma de Anthropic; hasta 25 segundos). Si no aparece, la
   conexión se apunta en `.claude.json`. Hay que cerrar Claude del todo y volver a abrirlo para verla.
 - Aviso de «otra skill con ese nombre»: no la borres; pregunta qué quiere hacer.
 

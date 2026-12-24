@@ -110,6 +110,7 @@ type Instalador struct {
 	cli                        *http.Client
 	espera                     func(int) time.Duration
 	prueba                     func(id, dir string) error
+	firmado                    func(ruta string) bool // dice si un programa es de verdad de Anthropic
 	perfil, roaming, local, yo string
 	perfilDePrueba, sinMCP     bool
 	discos                     func() []Disco
@@ -130,7 +131,7 @@ type Instalador struct {
 func nuevo(o Opciones, s *Salida) (*Instalador, error) {
 	i := &Instalador{op: o, sal: s, ent: bufio.NewReader(os.Stdin), cli: clienteSeguro(), sinMCP: os.Getenv("VS777_SIN_MCP") == "1", res: map[string]any{}, ctx: context.Background(), discos: discosFijos,
 		espera: func(n int) time.Duration { return time.Second << min(n, 4) }}
-	i.prueba = i.pruebaReal
+	i.prueba, i.firmado = i.pruebaReal, firmadoPorAnthropic
 	var err error
 	if i.yo, err = os.Executable(); err != nil {
 		return i, err

@@ -72,7 +72,7 @@ El MCP funciona dentro de tu equipo, así que **no tiene una dirección web (URL
 claude mcp add --scope user video-studio-777 -- "$env:USERPROFILE\Video Studio 777\motor\python\python.exe" "$env:USERPROFILE\Video Studio 777\skill\video-studio-777\scripts\mcp_server.py"
 ```
 
-Para usar el chat dentro de Video Studio 777 hace falta Claude Code. Si solo tienes la aplicación de Claude, entra una vez en su pestaña **Code** para que lo descargue y pulsa «Volver a buscar».
+Para usar el chat dentro de Video Studio 777 hace falta Claude Code. Si solo tienes la aplicación de Claude, entra una vez en su pestaña **Code** para que lo descargue y pulsa «Volver a buscar»: lo busca en todos los discos.
 
 ### En Linux
 

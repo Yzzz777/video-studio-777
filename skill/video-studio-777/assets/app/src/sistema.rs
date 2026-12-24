@@ -36,6 +36,23 @@ pub fn mata(pid: u32) {
     #[cfg(unix)]
     let _ = Command::new("kill").args(["-KILL", "--", &format!("-{pid}")]).stdout(std::process::Stdio::null()).stderr(std::process::Stdio::null()).status();
 }
+/// Los discos fijos del equipo: ni red ni memorias USB, que pueden tardar o no estar.
+#[cfg(windows)]
+pub fn discos() -> Vec<PathBuf> {
+    #[link(name = "kernel32")]
+    unsafe extern "system" { fn GetDriveTypeW(raiz: *const u16) -> u32; }
+    (b'A'..=b'Z').map(|l| format!("{}:\\", l as char)).filter(|r| { let w: Vec<u16> = r.encode_utf16().chain([0]).collect(); unsafe { GetDriveTypeW(w.as_ptr()) == 3 } }).map(PathBuf::from).collect()
+}
+#[cfg(unix)]
+pub fn discos() -> Vec<PathBuf> { vec![] }
+
+/// Comprueba con Windows la firma digital: por el disco puede haber cualquier cosa con ese nombre.
+pub fn es_de_anthropic(p: &Path) -> bool {
+    let ps = PathBuf::from(std::env::var_os("SystemRoot").unwrap_or_default()).join("System32/WindowsPowerShell/v1.0/powershell.exe");
+    let orden = format!("$s=Get-AuthenticodeSignature -LiteralPath '{}'; if ($s.Status -eq 'Valid' -and $s.SignerCertificate.Subject -match 'O=\"Anthropic, PBC\"') {{'si'}}", p.to_string_lossy().replace('\'', "''"));
+    Command::new(ps).args(["-NoProfile", "-NonInteractive", "-Command", &orden]).oculta().stdin(std::process::Stdio::null()).output().is_ok_and(|o| String::from_utf8_lossy(&o.stdout).trim() == "si")
+}
+
 pub fn casa() -> PathBuf { std::env::var_os(if cfg!(windows) { "USERPROFILE" } else { "HOME" }).map(PathBuf::from).unwrap_or_default() }
 pub fn videos() -> PathBuf { let c = casa(); ["Videos", "Vídeos"].iter().map(|n| c.join(n)).find(|p| p.is_dir()).unwrap_or(c) }
 
