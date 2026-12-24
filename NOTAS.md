@@ -1,6 +1,12 @@
-**Cambios de la 0.5.1**
-- El programa de Windows lleva ahora su nombre y versión, visibles en sus propiedades.
-- Nuevas políticas de [privacidad](https://github.com/Yzzz777/video-studio-777/blob/main/PRIVACY.md) y de [firma](https://github.com/Yzzz777/video-studio-777/blob/main/CODE_SIGNING.md).
+**Corregido: «No está en este equipo» aunque tengas Claude**
+
+- **Qué pasaba:** el instalador y la aplicación solo buscaban el Claude Code de terminal. Si tenías la aplicación Claude para Windows, que lo lleva dentro, salía «No he encontrado ninguna IA» y no se ponían ni la skill ni la conexión MCP.
+- **Ahora** se busca en la aplicación de Claude, en la terminal, en las extensiones de los editores y en los instaladores habituales (npm, WinGet, Scoop, Bun, pnpm, Volta).
+- **Si no se encuentra, la conexión queda puesta igualmente:** en Claude Code y en los conectores de la aplicación de Claude, sin tocar el resto de tus ajustes.
+- Nuevos botones «Copiar conexión MCP» y «Volver a buscar».
+- El MCP funciona en tu equipo y no tiene dirección web (URL). Cómo añadirlo a mano: [instrucciones](https://github.com/Yzzz777/video-studio-777#si-no-aparece-conectado).
+
+**Si te pasaba:** abre el instalador nuevo encima de lo que tienes, cierra Claude del todo y vuelve a abrirlo.
 
 Para actualizar, abre el instalador nuevo. Tus proyectos, voces y estilos se conservan.
 

@@ -155,6 +155,9 @@ func (i *Instalador) queQuita() (v []string) {
 			v = append(v, "la conexión MCP con "+x.nombre)
 		}
 	}
+	for _, f := range n.Archivos {
+		v = append(v, "la conexión de "+filepath.Base(f))
+	}
 	if n.Acceso != "" {
 		v = append(v, "el acceso directo del Escritorio")
 	}
@@ -222,6 +225,19 @@ func (i *Instalador) desinstala(conDatos bool) error {
 			i.sal.aviso("La conexión con " + x.nombre + " ya no es la de esta carpeta: no la he tocado.")
 		}
 		delete(i.ap.MCP, x.id)
+	}
+	if !i.sinMCP {
+		quedan := []string{}
+		for _, f := range n.Archivos {
+			si, err := i.quitaConexion(f)
+			if err != nil {
+				i.fallos = append(i.fallos, f+": "+err.Error())
+				quedan = append(quedan, f)
+			} else if si {
+				va("la conexión de " + filepath.Base(f))
+			}
+		}
+		i.ap.Archivos = quedan
 	}
 	for _, a := range []struct {
 		nota *string

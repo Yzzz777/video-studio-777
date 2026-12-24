@@ -8,6 +8,7 @@ import (
 	"os/exec"
 	"path/filepath"
 	"runtime"
+	"strings"
 	"syscall"
 	"unsafe"
 )
@@ -101,16 +102,18 @@ func perfilRAM(total int64) string {
 
 // busca un programa en el PATH y en las carpetas donde suelen instalarse las IA.
 func (i *Instalador) busca(exe string) string {
-	if p, err := exec.LookPath(exe); err == nil {
+	if p, err := exec.LookPath(exe); err == nil && !strings.Contains(strings.ToLower(p), "\\windowsapps\\") { // ahí está la ventana de Claude, no Claude Code
 		return p
 	}
-	for _, d := range []string{filepath.Join(i.perfil, ".local", "bin"), filepath.Join(i.roaming, "npm"),
-		filepath.Join(i.local, "Microsoft", "WinGet", "Links")} {
+	for _, d := range i.sitios() {
 		for _, x := range []string{".exe", ".cmd"} {
 			if p := filepath.Join(d, exe+x); tam(p) >= 0 {
 				return p
 			}
 		}
+	}
+	if exe == "claude" {
+		return i.claudeDentro()
 	}
 	return ""
 }

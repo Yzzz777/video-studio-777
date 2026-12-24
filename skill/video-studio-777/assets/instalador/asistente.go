@@ -286,7 +286,7 @@ func (a *asistente) opciones() {
 			}
 			t := &control{clase: "casilla", texto: "Conectar con " + strings.Join(con, ", "), x: xV, y: 372, w: contV - 4, alto: 28, marca: a.ia}
 			if len(con) == 0 {
-				t.texto, t.marca, t.apagado = "No he encontrado ninguna IA que se conecte sola", verdad(false), true
+				t.texto = "Dejar la conexión lista para Claude"
 			}
 			c = append(c, s, t)
 			for k := range c {
@@ -302,6 +302,9 @@ func (a *asistente) opciones() {
 			rotulo("SUBTÍTULOS", 282)
 			rotulo("TU IA", 352)
 			t := "Pone la skill y la conexión MCP con la sesión que ya tengas. No pide ni guarda contraseñas."
+			if len(con) == 0 {
+				t = "No veo Claude en este equipo. Dejo puestas la skill y la conexión: aparecerán cuando lo abras."
+			}
 			if i.eq.IA["opencode"] != "" {
 				t += " OpenCode se conecta a mano."
 			}
@@ -525,6 +528,8 @@ func (a *asistente) final() {
 			c = append(c, &control{id: idSiguiente, clase: "principal", texto: "Finalizar", x: 652, y: 492, w: 112, alto: 34, alPulsar: abre})
 			if i.opencode != "" {
 				c = append(c, &control{id: idLibre + 1, clase: "boton", texto: "Copiar para OpenCode", x: xV, y: 492, w: 176, alto: 34, alPulsar: func() { alPortapapeles(v.h, i.opencode) }})
+			} else {
+				c = append(c, &control{id: idLibre + 1, clase: "boton", texto: "Copiar conexión MCP", x: xV, y: 492, w: 176, alto: 34, alPulsar: func() { alPortapapeles(v.h, i.conexionTexto()) }})
 			}
 			if len(i.fallos) > 0 {
 				c = append(c, &control{id: idAtras, clase: "boton", texto: "Reintentar", x: 540, y: 492, w: 104, alto: 34, alPulsar: func() { a.instala(i.piezas()) }})

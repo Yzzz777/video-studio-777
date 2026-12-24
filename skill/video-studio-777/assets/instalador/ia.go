@@ -94,6 +94,7 @@ func (i *Instalador) conectaIA() {
 			i.cambiado("Conexión MCP con " + x.nombre)
 		}
 	}
+	i.conectaArchivos(estado)
 }
 
 func (i *Instalador) apuntaMCP(id, exe string) {

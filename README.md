@@ -38,7 +38,7 @@ Hace falta Chrome, Edge o Chromium para dibujar las animaciones. Está pensado p
 
 1. Abre `Instalador777.exe`.
 2. Elige la carpeta y lo opcional: voces, subtítulos y acceso directo. Antes de descargar nada te enseña la lista.
-3. Al terminar se abre la aplicación. Si tienes Claude Code, deja puestas la skill y la conexión MCP.
+3. Al terminar se abre la aplicación. La skill y la conexión MCP con Claude quedan puestas.
 
 El instalador **todavía no está firmado**, así que Windows puede avisar de «editor desconocido». Descárgalo solo de aquí o de la web oficial y compara su huella con `SHA256SUMS-windows`:
 
@@ -58,7 +58,23 @@ chmod +x VideoStudio777-*.AppImage && ./VideoStudio777-*.AppImage   # otros
 
 ## Conectar con Claude Code (skill y MCP)
 
-En Windows lo hace el instalador. En Linux:
+En Windows lo hace el instalador: sirve tanto el Claude Code de terminal como el que trae la aplicación **Claude para Windows**. Después, cierra Claude del todo y vuelve a abrirlo.
+
+### Si no aparece conectado
+
+El MCP funciona dentro de tu equipo, así que **no tiene una dirección web (URL)** que pegar en «Añadir conector personalizado». Usa una de estas formas:
+
+- **La más fácil:** abre Video Studio 777, pulsa «Copiar conexión MCP», pégalo en Claude Code y pídele que la añada.
+- **En la aplicación de Claude:** descarga `VideoStudio777.mcpb` de [Releases](https://github.com/Yzzz777/video-studio-777/releases/latest) y ábrelo con Claude.
+- **Desde la terminal**, si instalaste en la carpeta por defecto:
+
+```powershell
+claude mcp add --scope user video-studio-777 -- "$env:USERPROFILE\Video Studio 777\motor\python\python.exe" "$env:USERPROFILE\Video Studio 777\skill\video-studio-777\scripts\mcp_server.py"
+```
+
+Para usar el chat dentro de Video Studio 777 hace falta Claude Code. Si solo tienes la aplicación de Claude, entra una vez en su pestaña **Code** para que lo descargue y pulsa «Volver a buscar».
+
+### En Linux
 
 ```bash
 video-studio-777 --conectar

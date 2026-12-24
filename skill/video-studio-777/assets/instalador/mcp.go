@@ -497,6 +497,9 @@ func (i *Instalador) nombresIA() []string {
 			v = append(v, x.nombre)
 		}
 	}
+	if len(i.casasEscritorio()) > 0 {
+		v = append(v, "Claude para Windows")
+	}
 	return v
 }
 

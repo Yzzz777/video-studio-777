@@ -426,6 +426,60 @@ func TestInstalaRepiteYQuita(t *testing.T) {
 	vale(t, hay(filepath.Join(raiz, `motor\voz\piper\__init__.py`)), "las voces se han quedado sin motor")
 }
 
+// Con solo la aplicación de Claude para Windows no hay «claude» en el PATH: está dentro de ella.
+func TestClaudeDeLaAplicacion(t *testing.T) {
+	b := nuevoBanco(t)
+	b.entorno()
+	t.Setenv("PATH", filepath.Join(os.Getenv("SystemRoot"), "System32"))
+	mira := func() string {
+		i, err := nuevo(Opciones{}, &Salida{w: &bytes.Buffer{}})
+		vale(t, err == nil, "%v", err)
+		return i.busca("claude")
+	}
+	vale(t, mira() == "", "no hay ninguno y dice %q", mira())
+	pon(t, filepath.Join(b.casa, "AppData/Local/Microsoft/WindowsApps/claude.exe"), "la ventana")
+	vale(t, mira() == "", "ha tomado la ventana de Claude por Claude Code")
+	for _, d := range []string{".vscode/extensions/anthropic.claude-code-2.1.0-win32-x64/resources/native-binary", "AppData/Local/Packages/Claude_abc/LocalCache/Roaming/Claude/claude-code/2.1.1",
+		"AppData/Roaming/Claude/claude-code/2.1.2/3a05", ".local/bin"} {
+		f := filepath.Join(b.casa, filepath.FromSlash(d), "claude.exe")
+		pon(t, f, "x")
+		vale(t, misma(mira(), f), "esperaba %s y dice %s", f, mira())
+	}
+}
+
+// Sin el programa de Claude, la conexión queda apuntada en sus ajustes sin perder nada de lo que hubiera.
+func TestConectaSinPrograma(t *testing.T) {
+	b := nuevoBanco(t)
+	t.Setenv("PATH", filepath.Join(os.Getenv("SystemRoot"), "System32"))
+	yo := filepath.Join(b.origen, exeYo)
+	raiz := filepath.Join(b.casa, carpeta)
+	cc, esc := filepath.Join(b.casa, ".claude.json"), filepath.Join(b.casa, "AppData/Roaming/Claude/claude_desktop_config.json")
+	pon(t, cc, "\xef\xbb\xbf{\"grande\":12345678901234567890,\"mcpServers\":{\"otro\":{\"command\":\"a&b\"}}}")
+	pon(t, esc, "{\"preferences\":{\"x\":true}}")
+	r := b.lanza(yo, "--si", "--sin-voces")
+	m := r["mcp"].(map[string]any)
+	vale(t, r["ok"] == true && m["claude"] == "puesto" && m["claude-escritorio"] == "puesto", "resultado: %v", r)
+	for _, f := range []string{cc, esc} {
+		var c struct {
+			McpServers map[string]struct {
+				Command string
+				Args    []string
+			}
+		}
+		vale(t, leeJSON(f, &c) == nil && c.McpServers[nombre].Command == filepath.Join(raiz, "motor", "python", "python.exe") && len(c.McpServers[nombre].Args) == 1, "%s: %s", f, lee1(f))
+	}
+	vale(t, strings.Contains(lee1(cc), "12345678901234567890") && strings.Contains(lee1(cc), "a&b") && strings.Contains(lee1(esc), "preferences"), "ha perdido ajustes: %s", lee1(cc))
+	antes := lee1(cc) + lee1(esc)
+	r = b.lanza(yo, "--si", "--sin-voces")
+	vale(t, len(r["cambios"].([]any)) == 0 && lee1(cc)+lee1(esc) == antes, "la segunda vez ha tocado algo: %v", r)
+	r = b.lanza(yo, "--quitar", "--si")
+	vale(t, r["ok"] == true && !strings.Contains(lee1(cc)+lee1(esc), nombre) && strings.Contains(lee1(cc), "a&b") && strings.Contains(lee1(esc), "preferences"), "quitar: %s %s", lee1(cc), lee1(esc))
+
+	pon(t, esc, "{roto")
+	r = b.lanza(yo, "--si", "--sin-voces")
+	vale(t, r["ok"] == true && lee1(esc) == "{roto" && len(r["avisos"].([]any)) > 0, "ha tocado un archivo que no entiende: %v", r)
+}
+
 func TestNoPisaUnaSkillAjena(t *testing.T) {
 	b := nuevoBanco(t)
 	t.Setenv("VS777_SIN_MCP", "1")

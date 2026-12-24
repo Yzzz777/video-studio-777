@@ -52,6 +52,7 @@ type Apuntes struct {
 	Skill         string            `json:"skill,omitempty"`
 	SkillYaEstaba bool              `json:"skill_ya_estaba,omitempty"`
 	MCP           map[string]string `json:"mcp,omitempty"`
+	Archivos      []string          `json:"archivos,omitempty"` // ajustes de Claude donde está apuntada la conexión
 	Acceso        string            `json:"acceso,omitempty"`
 	Inicio        string            `json:"inicio,omitempty"`
 	Clave         string            `json:"clave,omitempty"`
@@ -395,7 +396,7 @@ func (i *Instalador) equipo() error {
 			ia = append(ia, x.nombre)
 		}
 	}
-	fila(len(ia) > 0, "IA: "+si(strings.Join(ia, ", "), "ninguna. La aplicación funciona igual, sin chat"))
+	fila(len(ia) > 0, "IA: "+si(strings.Join(ia, ", "), "no la encuentro. La conexión con Claude se deja lista igualmente"))
 	s.texto("  %s Carpeta: %s", s.color("36", "·"), i.raiz)
 	s.texto("  %s %s", s.color("36", "·"), queEsperar(e.Perfil))
 	if a := i.avisoDelSitio(i.raiz, hueco(i.piezas())<<20); a != "" {
@@ -533,8 +534,8 @@ func (i *Instalador) instala() error {
 	}
 	if len(i.fallos) == 0 {
 		i.sal.texto("\n%s Está en %s", i.sal.color("1;32", gracias), i.raiz)
-		if len(i.eq.IA) > 0 && !i.op.sinIA {
-			i.sal.texto("Abre una sesión nueva de tu IA y pídele: «abre Video Studio 777».")
+		if !i.op.sinIA {
+			i.sal.texto("Cierra Claude del todo, abre una sesión nueva de tu IA y pídele: «abre Video Studio 777».")
 		}
 	}
 	return nil

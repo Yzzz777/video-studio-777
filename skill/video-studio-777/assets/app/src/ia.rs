@@ -19,14 +19,53 @@ pub const MARCAS: [Marca; 4] = [
 
 pub enum Ev { Texto(String), Paso { quien: String, que: String }, Agente(String), Sesion(String), Fin { error: Option<String> }, Cuenta { id: String, dentro: bool, detalle: String } }
 
+/// Busca el programa de una IA en el PATH, donde lo dejan los instaladores habituales y, si es Claude, dentro de su aplicación.
 pub fn busca(exe: &str) -> Option<PathBuf> {
-    let casa = mi_casa();
-    let mut dirs: Vec<PathBuf> = env::var_os("PATH").map(|p| env::split_paths(&p).collect()).unwrap_or_default();
-    dirs.push(casa.join(".local/bin"));
-    dirs.push(casa.join("AppData/Roaming/npm"));
-    dirs.push(casa.join("AppData/Local/Microsoft/WinGet/Links"));
-    dirs.extend([casa.join(".npm-global/bin"), casa.join(".bun/bin"), casa.join(".opencode/bin"), "/usr/local/bin".into()]);
-    dirs.iter().flat_map(|d| (if cfg!(windows) { [".exe", ".cmd"] } else { ["", ""] }).map(|e| d.join(format!("{exe}{e}")))).find(|p| p.is_file())
+    // en WindowsApps está la ventana de Claude, no Claude Code
+    let camino = env::var_os("PATH").map(|p| env::split_paths(&p).filter(|d| !d.to_string_lossy().to_lowercase().contains("windowsapps")).collect()).unwrap_or_default();
+    busca_en(exe, camino, &mi_casa())
+}
+
+fn busca_en(exe: &str, mut dirs: Vec<PathBuf>, casa: &Path) -> Option<PathBuf> {
+    dirs.extend([".local/bin", ".claude/local", ".claude/local/node_modules/.bin", ".npm-global/bin", ".bun/bin", ".opencode/bin", ".volta/bin"].map(|d| casa.join(d)));
+    if cfg!(windows) {
+        dirs.extend(["Roaming/npm", "Local/Microsoft/WinGet/Links", "Local/pnpm", "Local/pnpm/bin", "Local/Yarn/bin", "Local/Volta/bin"].map(|d| casa.join("AppData").join(d)));
+        dirs.push(casa.join("scoop/shims"));
+        dirs.extend([("ProgramFiles", "nodejs"), ("ProgramData", "chocolatey/bin"), ("NVM_SYMLINK", ""), ("PNPM_HOME", "")].iter().filter_map(|(e, d)| env::var_os(e).map(|b| PathBuf::from(b).join(d))));
+    } else { dirs.extend(["/usr/local/bin".into(), "/opt/homebrew/bin".into()]); }
+    // npm puede tener otra carpeta para los programas globales
+    let npm = fs::read_to_string(casa.join(".npmrc")).unwrap_or_default();
+    if let Some(d) = npm.lines().filter_map(|l| l.split_once('=')).find(|(k, _)| k.trim() == "prefix").map(|(_, d)| PathBuf::from(d.trim().trim_matches(['"', '\'']))) { dirs.push(d.join("bin")); dirs.push(d); }
+    let fines: &[&str] = if cfg!(windows) { &[".exe", ".cmd"] } else { &[""] };
+    dirs.iter().filter(|d| d.is_absolute()).flat_map(|d| fines.iter().map(move |e| d.join(format!("{exe}{e}")))).find(|p| p.is_file()).or_else(|| (exe == "claude").then(|| claude_dentro(casa)).flatten())
+}
+
+fn dentro_de(d: &Path) -> Vec<PathBuf> { fs::read_dir(d).map(|x| x.flatten().map(|f| f.path()).collect()).unwrap_or_default() }
+fn llamado(p: &Path, con: &str) -> bool { p.file_name().is_some_and(|n| n.to_string_lossy().starts_with(con)) }
+
+/// Las carpetas de datos de la aplicación de Claude de escritorio, instalada suelta o como paquete de Windows.
+fn casas_escritorio(casa: &Path) -> Vec<PathBuf> {
+    let mut v = vec![casa.join("AppData/Roaming/Claude"), casa.join(".config/Claude")];
+    v.extend(dentro_de(&casa.join("AppData/Local/Packages")).into_iter().filter(|p| llamado(p, "Claude_")).map(|p| p.join("LocalCache/Roaming/Claude")));
+    v.retain(|d| d.is_dir());
+    v
+}
+
+/// El Claude Code que traen dentro la aplicación de escritorio y las extensiones de los editores: el más reciente.
+fn claude_dentro(casa: &Path) -> Option<PathBuf> {
+    let exe = if cfg!(windows) { "claude.exe" } else { "claude" };
+    let nuevo = |v: Vec<PathBuf>| v.into_iter().filter(|p| p.is_file()).max_by_key(|p| fs::metadata(p).and_then(|m| m.modified()).ok());
+    let app = casas_escritorio(casa).iter().flat_map(|d| dentro_de(&d.join("claude-code"))).flat_map(|v| { let mut h: Vec<PathBuf> = dentro_de(&v).iter().map(|d| d.join(exe)).collect(); h.push(v.join(exe)); h }).collect();
+    nuevo(app).or_else(|| nuevo([".vscode", ".vscode-insiders", ".cursor", ".windsurf", ".antigravity"].iter().flat_map(|e| dentro_de(&casa.join(e).join("extensions"))).filter(|p| llamado(p, "anthropic.claude-code-")).map(|p| p.join("resources/native-binary").join(exe)).collect()))
+        .or_else(|| nuevo(dentro_de(&casa.join("AppData/Local/Microsoft/WinGet/Packages")).into_iter().filter(|p| llamado(p, "Anthropic.ClaudeCode")).map(|p| p.join(exe)).collect()))
+}
+
+/// Está la aplicación de Claude, pero todavía no ha bajado su Claude Code.
+pub fn solo_escritorio() -> bool { let c = mi_casa(); busca("claude").is_none() && !casas_escritorio(&c).is_empty() }
+
+/// La conexión, para pegarla en cualquier programa que use MCP. Es local: no tiene dirección web.
+pub fn conexion(m: &Motor) -> String {
+    serde_json::to_string_pretty(&json!({"mcpServers": {"video-studio-777": {"command": m.casa.python(), "args": [m.casa.skill.join("scripts/mcp_server.py")]}}})).unwrap_or_default()
 }
 
 /// Mira si hay una sesión iniciada preguntándoselo al propio programa.
@@ -35,6 +74,7 @@ pub fn cuenta(m: &Motor, id: &'static str) {
     thread::spawn(move || {
         let marca = MARCAS.iter().find(|x| x.id == id).unwrap();
         let (dentro, detalle) = match busca(marca.exe) {
+            None if id == "claude" && solo_escritorio() => (false, "sin code".to_owned()),
             None => (false, "no instalado".to_owned()),
             Some(p) if id == "claude" => {
                 let o = Command::new(p).args(["auth", "status"]).oculta().stdin(Stdio::null()).output();
@@ -247,4 +287,23 @@ fn entiende(marca: &str, v: &V, quien: &mut std::collections::HashMap<String, St
         _ => {}
     }
     o
+}
+
+#[cfg(test)]
+mod pruebas {
+    use super::*;
+    #[test]
+    fn encuentra_claude_donde_este() {
+        let casa = env::temp_dir().join(format!("vs777-ia-{}", std::process::id()));
+        let exe = if cfg!(windows) { "claude.exe" } else { "claude" };
+        assert_eq!(busca_en("claude", vec![], &casa), None);
+        for d in [".vscode/extensions/anthropic.claude-code-2.1.0/resources/native-binary", "AppData/Local/Packages/Claude_abc/LocalCache/Roaming/Claude/claude-code/2.1.1", "AppData/Roaming/Claude/claude-code/2.1.2/3a05", ".local/bin"] {
+            let f = casa.join(d).join(exe);
+            fs::create_dir_all(f.parent().unwrap()).unwrap();
+            fs::write(&f, "x").unwrap();
+            assert_eq!(busca_en("claude", vec![], &casa).map(|p| p.canonicalize().unwrap()), Some(f.canonicalize().unwrap()));
+            thread::sleep(std::time::Duration::from_millis(30));
+        }
+        let _ = fs::remove_dir_all(&casa);
+    }
 }
