@@ -1,4 +1,8 @@
-Primera versión pública.
+**Cambios de la 0.5.1**
+- El programa de Windows lleva ahora su nombre y versión, visibles en sus propiedades.
+- Nuevas políticas de [privacidad](https://github.com/Yzzz777/video-studio-777/blob/main/PRIVACY.md) y de [firma](https://github.com/Yzzz777/video-studio-777/blob/main/CODE_SIGNING.md).
+
+Para actualizar, abre el instalador nuevo. Tus proyectos, voces y estilos se conservan.
 
 | Sistema | Archivo |
 |---|---|

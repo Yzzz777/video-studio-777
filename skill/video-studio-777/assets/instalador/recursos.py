@@ -38,11 +38,11 @@ def bloque(clave, valor=b"", texto=False, hijos=()):
     return struct.pack("<H", len(b)) + b[2:]
 
 
-def ficha():
+def ficha(programa="Instalador777", que="Instalador de Video Studio 777"):
     n = [int(x) for x in (VERSION + ".0.0.0").split(".")[:4]]
     fija = struct.pack("<13I", 0xFEEF04BD, 0x10000, n[0] << 16 | n[1], n[2] << 16 | n[3], n[0] << 16 | n[1], n[2] << 16 | n[3], 0x3F, 0, 0x40004, 1, 0, 0, 0)
-    datos = {"CompanyName": "! Yzzzzz", "FileDescription": "Instalador de Video Studio 777", "FileVersion": VERSION, "InternalName": "Instalador777",
-             "OriginalFilename": "Instalador777.exe", "ProductName": "Video Studio 777", "ProductVersion": VERSION}
+    datos = {"CompanyName": "! Yzzzzz", "FileDescription": que, "FileVersion": VERSION, "InternalName": programa,
+             "OriginalFilename": programa + ".exe", "ProductName": "Video Studio 777", "ProductVersion": VERSION}
     tabla = bloque("0C0A04B0", texto=True, hijos=[bloque(k, (v + "\0").encode("utf-16le"), True) for k, v in datos.items()])
     return bloque("VS_VERSION_INFO", fija, hijos=[bloque("StringFileInfo", texto=True, hijos=[tabla]), bloque("VarFileInfo", texto=True, hijos=[bloque("Translation", struct.pack("<HH", 0x0C0A, 0x04B0))])])
 

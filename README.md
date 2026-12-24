@@ -85,6 +85,13 @@ Tus proyectos se conservan.
 | `skill/video-studio-777/assets/linux` | Lanzador y creación de paquetes de Linux |
 | `tests` | Pruebas |
 
+## Privacidad y firma
+
+La aplicación no tiene cuentas, anuncios ni estadísticas de uso, y no envía tus proyectos a ningún sitio por su cuenta.
+
+- [Política de privacidad](PRIVACY.md) (en inglés)
+- [Code signing policy](CODE_SIGNING.md): los archivos todavía no están firmados
+
 ## Licencia
 
 El código de Video Studio 777 tiene [licencia MIT](LICENSE). Las piezas de otros conservan la suya:

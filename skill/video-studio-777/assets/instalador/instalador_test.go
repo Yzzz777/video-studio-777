@@ -594,6 +594,9 @@ func TestSacaDeSiLoQueLlevaDetras(t *testing.T) {
 	pon(t, exe, "MZ programa"+string(paquete(map[string]string{s + "SKILL.md": "skill", s + "scripts/vs777.py": "py", s + "assets/recursos.json": "{}", s + "app/" + exeApp: "app"})))
 	o := sacaDeSi(exe)
 	vale(t, esSkill(o.skill) && lee1(o.app) == "app" && o.carpeta == "", "no saca lo que lleva dentro: %+v", o)
+	b, _ := os.ReadFile(exe) // una firma de Windows se añade detrás del paquete
+	pon(t, exe, string(b)+strings.Repeat("\x30\x82", 6000))
+	vale(t, esSkill(sacaDeSi(exe).skill), "firmado, no encuentra lo que lleva dentro")
 	pon(t, exe, "MZ programa")
 	vale(t, sacaDeSi(exe) == Origen{}, "inventa un origen")
 	pon(t, exe, "MZ"+string(paquete(map[string]string{"../fuera.txt": "x"})))

@@ -55,8 +55,10 @@ def compile_installer(out, work):
 
 
 def icon(exe):
-    """Mete el icono en el .exe con las funciones de Windows: no hace falta un compilador de recursos."""
+    """Mete el icono y la ficha de versión en el .exe con las funciones de Windows: no hace falta un compilador de recursos."""
     import ctypes
+    sys.path.insert(0, str(SKILL / "assets" / "instalador"))
+    from recursos import ficha
     k = ctypes.windll.kernel32
     k.BeginUpdateResourceW.restype = ctypes.c_void_p
     for f in (k.UpdateResourceW, k.EndUpdateResourceW):
@@ -73,6 +75,8 @@ def icon(exe):
         group += head[:8] + struct.pack("<IH", size, i + 1)
         ok &= bool(k.UpdateResourceW(h, 3, i + 1, 0, data[at:at + size], size))
     ok &= bool(k.UpdateResourceW(h, 14, 1, 0, group, len(group)))
+    card = ficha("VideoStudio777", "Video Studio 777")
+    ok &= bool(k.UpdateResourceW(h, 16, 1, 0x0C0A, card, len(card)))
     if not (k.EndUpdateResourceW(h, not ok) and ok):
         print("Aviso: no se pudo poner el icono.", file=sys.stderr)
 
