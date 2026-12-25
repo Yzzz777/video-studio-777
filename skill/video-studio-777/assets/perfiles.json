@@ -86,5 +86,15 @@
   "tema": {"fondo": "#1A0B2E", "a": "#FF5C8A", "b": "#2EC4B6", "clave": "#FF9F1C"},
   "bpm": 112,
   "firma": ""
+ },
+ {
+  "id": "editorial",
+  "nombre": "Editorial",
+  "inspiracion": "Reels de motion graphics con aire de revista: papel crema y negro que se alternan, un solo acento, línea pequeña y línea grande, foto en blanco y negro sobre una figura y cortes que caen en la palabra. Se toma el ritmo y el tipo de recurso; nunca frases, logotipos ni composiciones de otros.",
+  "instrucciones": "Lee references/editorial.md. Usa titular, recorte, fantasma, ficha y partida, de 1 a 3 segundos cada una, y frases de 3 a 9 palabras. El texto en pantalla es el mismo que se dice. Transición corte casi siempre y empuje cada tres o cuatro. Un solo papel de acento en todo el vídeo.",
+  "voz": {"id": "davefx", "velocidad": 1.05, "volumen": 1.0},
+  "tema": {"fondo": "#F3EBDD", "a": "#161412", "b": "#8C1C22", "clave": "#D62839"},
+  "bpm": 110,
+  "firma": ""
  }
 ]

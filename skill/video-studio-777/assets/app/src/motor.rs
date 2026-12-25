@@ -27,6 +27,7 @@ pub struct Lectura {
     pub registro: Option<Vec<V>>,
     pub cuadro: Option<ColorImage>,
     pub onda: Option<V>,
+    pub palabras: Option<V>,
     pub borrador: Option<Option<V>>,
     pub pasos: Vec<V>,
     pub fotos: Vec<(f64, ColorImage)>,
@@ -37,7 +38,7 @@ pub struct Lectura {
 }
 impl Lectura {
     fn vacia(&self) -> bool {
-        self.trabajo.is_none() && self.registro.is_none() && self.cuadro.is_none() && self.onda.is_none() && self.borrador.is_none() && self.pasos.is_empty() && self.fotos.is_empty() && !self.cambia_proyecto && self.ram.is_none() && self.descarga.is_none() && self.control.is_empty()
+        self.trabajo.is_none() && self.registro.is_none() && self.cuadro.is_none() && self.onda.is_none() && self.palabras.is_none() && self.borrador.is_none() && self.pasos.is_empty() && self.fotos.is_empty() && !self.cambia_proyecto && self.ram.is_none() && self.descarga.is_none() && self.control.is_empty()
     }
 }
 
@@ -68,7 +69,7 @@ impl Motor {
     pub fn vigila(&self, alto: u32) {
         let m = self.clone();
         thread::spawn(move || {
-            let (mut raiz, mut f) = (PathBuf::new(), [0u128; 9]);
+            let (mut raiz, mut f) = (PathBuf::new(), [0u128; 10]);
             let mando = m.casa.raiz.join("motor/control.jsonl");
             let mut leido = fs::metadata(&mando).map_or(0, |x| x.len());
             let (mut paso, mut ram, mut vuelta, mut cortado) = (0u64, (0f32, 0f32), 0u32, false);
@@ -78,7 +79,7 @@ impl Motor {
                 let vivo_dir = ahora.join("vivo");
                 if ahora != raiz {
                     raiz = ahora.clone();
-                    f = [0; 9];
+                    f = [0; 10];
                     f[8] = fecha(&vivo_dir.join("fotos.json"));
                     paso = fs::metadata(vivo_dir.join("ia.jsonl")).map_or(0, |x| x.len()); // los pasos antiguos no se repiten
                 }
@@ -105,6 +106,8 @@ impl Motor {
                     }
                     let (c, p) = nuevo(3, vivo_dir.join("onda.json"));
                     if c { l.onda = lee(&p); }
+                    let (c, p) = nuevo(9, vivo_dir.join("palabras.json"));
+                    if c { l.palabras = Some(lee(&p).unwrap_or(V::Null)); }
                     let (c, p) = nuevo(4, ahora.join("borrador.json"));
                     if c { if p.is_file() { l.borrador = lee(&p).or_else(|| { thread::sleep(Duration::from_millis(60)); lee(&p) }).map(Some); } else { l.borrador = Some(None); } }
                     let (c, _) = nuevo(5, ahora.join("proyecto.json"));

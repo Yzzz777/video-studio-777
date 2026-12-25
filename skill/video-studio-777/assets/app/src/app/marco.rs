@@ -1,12 +1,13 @@
 //! Barra superior, escenario, atajos y ventanas de exportar e instalar.
 use super::*;
 
-pub struct Exportar { nombre: String, carpeta: String, corto: u32 }
+pub struct Exportar { nombre: String, carpeta: String, corto: u32, fps: u32, calidad: &'static str, mbps: f64, mas: Vec<String> }
 
 impl Estudio {
     pub fn barra(&mut self, ui: &mut Ui) {
         ui.horizontal_centered(|ui| {
             if boton(ui, "‹ Inicio", Tono::Plano).clicked() { self.vuelve_inicio(); }
+            if let Some(b) = &self.bicho { let (r, _) = ui.allocate_exact_size(vec2(38.0, 19.0), Sense::hover()); ui.painter().image(b.id(), r, Rect::from_min_max(pos2(0.0, 0.0), pos2(1.0, 1.0)), ACENTO); }
             ui.label(rf("777", 18.0, ACENTO));
             ui.label(rf(if self.vista.s("nombre").is_empty() { self.proyecto.as_str() } else { self.vista.s("nombre") }, 15.0, TEXTO));
             let mut ver = None;
@@ -34,6 +35,15 @@ impl Estudio {
                 barra(ui, 56.0, 6.0, uso, if uso > 0.93 { ROJO } else { SUAVE });
                 ui.label(rt(format!("{:.1} GB", self.ram.0), 12.0, SUAVE)).on_hover_text("Memoria libre del equipo");
                 if icono(ui, "\u{E897}", "Atajos de teclado (?)") { self.ayuda = true; }
+                if icono(ui, "\u{E943}", "Código y registro de agentes (C)") { self.cambia_taller(); }
+                // quién está trabajando
+                let mut q: Vec<&String> = self.cursores.keys().collect();
+                q.sort();
+                if !q.is_empty() && ui.available_width() > 190.0 {
+                    ui.label(rt(if q.len() == 1 { "1 agente trabajando".to_owned() } else { format!("{} agentes trabajando", q.len()) }, 12.0, TEXTO));
+                    let (r, _) = ui.allocate_exact_size(vec2(12.0 + q.len() as f32 * 12.0, 20.0), Sense::hover());
+                    for (i, n) in q.iter().enumerate() { ui.painter().circle(r.left_center() + vec2(10.0 + i as f32 * 12.0, 0.0), 8.5, color_agente(n), Stroke::new(1.5, FONDO)); }
+                }
             });
         });
     }
@@ -44,7 +54,7 @@ impl Estudio {
         let carpeta = if std::path::Path::new(&c).is_dir() { c } else if videos.is_dir() { videos.to_string_lossy().into_owned() } else { self.raiz().join("salidas").to_string_lossy().into_owned() };
         let n = if self.vista.s("nombre").is_empty() { self.proyecto.clone() } else { self.vista.s("nombre").to_owned() };
         self.para();
-        self.exporta = Some(Exportar { nombre: n, carpeta, corto: 1080 });
+        self.exporta = Some(Exportar { nombre: n, carpeta, corto: 1080, fps: self.fps() as u32, calidad: "final", mbps: 12.0, mas: vec![] });
     }
     /// Guarda si hace falta, deja constancia de tu visto bueno y exporta a tu carpeta.
     fn exporta_ya(&mut self, e: &Exportar) {
@@ -54,7 +64,9 @@ impl Estudio {
         self.hecho_en = None;
         self.avisa("Preparando la exportación…");
         let (m, r, borr, anim, plan, v) = (self.m.clone(), self.ruta(), self.en_borrador, self.animado(), self.plan.clone(), self.version.clone());
-        let (n, c, k) = (e.nombre.trim().to_owned(), e.carpeta.clone(), e.corto.to_string());
+        let (n, c, mas) = (e.nombre.trim().to_owned(), e.carpeta.clone(), e.mas.clone());
+        let mut como = vec!["--to".to_owned(), c, "--short".into(), e.corto.to_string(), "--fps".into(), e.fps.to_string()];
+        if e.calidad == "mbps" { como.extend(["--mbps".into(), format!("{}", e.mbps)]); } else { como.extend(["--quality".into(), e.calidad.into()]); }
         std::thread::spawn(move || {
             let fin = |que: &str, x: V| { let _ = m.tx.send(Msg::Hecho { que: que.into(), r: x }); m.ctx.request_repaint(); };
             let mut v = v;
@@ -64,11 +76,34 @@ impl Estudio {
                 v = x.s("plan").to_owned();
                 fin("guardada", x);
             }
-            let x = m.corre(&["approve".into(), r.clone(), "--plan".into(), v.clone(), "--direct".into(), "--note".into(), "Exportado por la persona desde la aplicación".into()]);
+            let aprueba = |v: &str| m.corre(&["approve".into(), r.clone(), "--plan".into(), v.into(), "--direct".into(), "--note".into(), "Exportado por la persona desde la aplicación".into()]);
+            let x = aprueba(&v);
             if !x.b("ok") { return fin("trabajo", x); }
-            fin("exportado", m.corre(&["export".into(), r, "--plan".into(), v, "--name".into(), n, "--to".into(), c, "--short".into(), k]));
+            let mut a = vec!["export".to_owned(), r.clone(), "--plan".into(), v.clone(), "--name".into(), n];
+            a.extend(como.clone());
+            let x = m.corre(&a);
+            if !x.b("ok") || mas.is_empty() { return fin("exportado", x); }
+            // los demás formatos: una versión nueva por cada uno, y uno detrás de otro
+            let Some(plan) = lee(&PathBuf::from(&r).join("planes").join(format!("{v}.json"))) else { return fin("exportado", x) };
+            let mut otros = vec![];
+            for f in &mas {
+                let (mut p, j) = (plan.clone(), PathBuf::from(&r).join("vivo/formato.json"));
+                p["preset"] = json!(f);
+                if escribe(&j, &p).is_err() { continue; }
+                let y = m.corre(&["plan".into(), r.clone(), j.to_string_lossy().into_owned()]);
+                if y.b("ok") && aprueba(y.s("plan")).b("ok") { otros.push(y.s("plan").to_owned()); }
+            }
+            if otros.is_empty() { return fin("exportado", x); }
+            let mut a = vec!["batch".to_owned(), r, "--plan".into()];
+            a.extend(otros);
+            a.extend(como);
+            fin("exportado", m.corre(&a));
         });
     }
+
+    /// El código y el registro caben al lado del vídeo solo si la ventana es ancha; el botón manda.
+    pub fn taller(&self, ctx: &Context) -> bool { self.prefs.get("codigo").and_then(V::as_bool).unwrap_or(true) && ctx.content_rect().width() >= 1180.0 && !self.plan.is_null() }
+    fn cambia_taller(&mut self) { let on = !self.prefs.get("codigo").and_then(V::as_bool).unwrap_or(true); self.prefs["codigo"] = json!(on); self.guarda_prefs(); if on && self.m.ctx.content_rect().width() < 1180.0 { self.avisa("Ensancha la ventana para ver el código junto al vídeo."); } }
 
     pub fn escenario(&mut self, ui: &mut Ui) {
         let tot = ui.available_rect_before_wrap();
@@ -107,7 +142,7 @@ impl Estudio {
             ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
                 ui.add_space(8.0);
                 if icono(ui, if self.pleno { "\u{E73F}" } else { "\u{E740}" }, if self.pleno { "Salir de pantalla completa (Escape)" } else { "Pantalla completa (F11)" }) { self.pantalla(ui.ctx()); }
-                if icono(ui, "\u{E80A}", ["Guías: ninguna. Clic para ver los tercios (G)", "Guías: tercios. Clic para ver lo que tapan TikTok, Reels y Shorts", "Guías: zonas que tapan los botones. Clic para quitarlas"][self.guias as usize]) { self.guias = (self.guias + 1) % 3; }
+                if icono(ui, "\u{E80A}", ["Guías: ninguna. Clic para ver los tercios (G)", "Guías: tercios. Clic para ver lo que tapan TikTok, Reels y Shorts", "Guías: zonas que tapan los botones. Clic para ver los márgenes de los textos", "Guías: márgenes de los textos. Clic para quitarlas"][self.guias as usize]) { self.guias = (self.guias + 1) % 4; }
                 let fs = self.info.l("formatos").to_vec();
                 let act = self.plan.s("preset").to_owned();
                 let corto = |n: &str| n.split(' ').find(|p| p.contains(':')).unwrap_or(n).to_owned();
@@ -139,7 +174,7 @@ impl Estudio {
         if !caen.is_empty() { if self.lugar == Lugar::Inicio { self.adjuntos.extend(caen); } else { for f in caen { self.importa(&f); } self.izq = Izq::Medios; } }
         if self.lugar == Lugar::Inicio { return; }
         if ctx.input(|i| i.key_pressed(Key::F11)) || self.pleno && ctx.input(|i| i.key_pressed(Key::Escape)) { self.pantalla(ctx); }
-        if ctx.egui_wants_keyboard_input() || self.exporta.is_some() || self.confirma.is_some() || self.ayuda || self.tira.is_some() { return; }
+        if ctx.egui_wants_keyboard_input() || self.exporta.is_some() || self.cortes.is_some() || self.confirma.is_some() || self.ayuda || self.tira.is_some() { return; }
         let k = |k: Key, c: bool| ctx.input(|i| i.key_pressed(k) && i.modifiers.ctrl == c);
         if k(Key::Space, false) { self.dale(); }
         if k(Key::Z, true) { self.deshaz(true); }
@@ -149,7 +184,9 @@ impl Estudio {
         if let Some(t) = peg { self.pega(&t); }
         if k(Key::M, false) { self.marca_aqui(); }
         if k(Key::K, false) { self.clave_aqui(); }
-        if k(Key::G, false) { self.guias = (self.guias + 1) % 3; }
+        if k(Key::G, false) { self.guias = (self.guias + 1) % 4; }
+        if k(Key::C, false) { self.cambia_taller(); }
+        if k(Key::N, false) { self.iman = !self.iman; }
         if k(Key::E, true) && !self.plan.is_null() && !self.trabajando() { self.abre_exportar(); }
         if ctx.input(|i| i.events.iter().any(|e| matches!(e, Event::Text(t) if t == "?"))) { self.ayuda = true; }
         if k(Key::S, true) && self.en_borrador { self.guarda_version(); }
@@ -163,6 +200,7 @@ impl Estudio {
 
     pub fn ventanas(&mut self, ctx: &Context) {
         self.dialogos_extra(ctx);
+        self.cortes_ui(ctx);
         if let Some(mut e) = self.exporta.take() {
             let (mut fin, mut ya) = (false, false);
             let f = dialogo("exportar").show(ctx, |ui| {
@@ -173,7 +211,22 @@ impl Estudio {
                 ui.add(TextEdit::singleline(&mut e.nombre).desired_width(f32::INFINITY).char_limit(80));
                 ui.label(rt("Carpeta", 12.5, SUAVE));
                 ui.horizontal(|ui| { let w = ui.available_width() - 100.0; ui.add_sized(vec2(w, 28.0), Label::new(rt(&e.carpeta, 13.0, TEXTO)).truncate()).on_hover_text(&e.carpeta); if boton(ui, "Cambiar", Tono::Normal).clicked() { if let Some(c) = elige_carpeta() { e.carpeta = c; } } });
-                if self.animado() { ui.label(rt("Calidad", 12.5, SUAVE)); ui.horizontal(|ui| for (k, n) in [(1080, "1080p"), (720, "720p, más rápido")] { if ui.selectable_label(e.corto == k, n).clicked() { e.corto = k; } }); }
+                if self.animado() { ui.label(rt("Tamaño", 12.5, SUAVE)); ui.horizontal(|ui| for (k, n) in [(1080, "1080p"), (720, "720p, más rápido")] { if ui.selectable_label(e.corto == k, n).clicked() { e.corto = k; } }); }
+                ui.label(rt("Fluidez", 12.5, SUAVE));
+                ui.horizontal(|ui| for (k, n) in [(30, "30 fps"), (60, "60 fps, tarda el doble")] { if ui.selectable_label(e.fps == k, n).clicked() { e.fps = k; } });
+                ui.label(rt("Calidad", 12.5, SUAVE));
+                ui.horizontal(|ui| {
+                    for (k, n) in [("ligera", "Ligera"), ("final", "Normal"), ("alta", "Alta"), ("mbps", "Bitrate")] { if ui.selectable_label(e.calidad == k, n).clicked() { e.calidad = k; } }
+                    if e.calidad == "mbps" { ui.add(DragValue::new(&mut e.mbps).range(1.0..=80.0).speed(0.2).suffix(" Mbps").max_decimals(1)); }
+                });
+                if self.animado() {
+                    ui.label(rt("También en", 12.5, SUAVE)).on_hover_text("Guarda una versión con cada formato y las exporta seguidas");
+                    let yo = self.formato();
+                    ui.horizontal_wrapped(|ui| for f in self.info.l("formatos").iter().filter(|f| f.s("id").ends_with("1080p30") && (f.n("ancho") as f32, f.n("alto") as f32) != yo) {
+                        let on = e.mas.iter().any(|x| x == f.s("id"));
+                        if ui.selectable_label(on, f.s("nombre")).on_hover_text(f.s("para")).clicked() { if on { e.mas.retain(|x| x != f.s("id")); } else { e.mas.push(f.s("id").into()); } }
+                    });
+                }
                 let q = self.trabajo["resultado"].n("segundos") / self.trabajo["resultado"].n("duracion").max(1.0);
                 ui.add_space(4.0);
                 ui.add(Label::new(rt(if q > 1.0 && self.trabajo.s("tipo").starts_with("exp") { format!("La última vez, cada segundo de vídeo tardó {q:.0} en este equipo. Puedes seguir usando el ordenador.") } else { "Puedes seguir usando el ordenador mientras se exporta.".to_owned() }, 12.5, SUAVE)).wrap());

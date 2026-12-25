@@ -112,6 +112,22 @@ def transcribe(p, mid, lang="es"):
     return {"medio": mid, "palabras": len(words), "archivos": files, "texto": " ".join(w[2] for w in words)[:1500]}
 
 
+def heard(m, project):
+    """Lo que se dice en las capas de vídeo y audio ya transcritas, con los segundos del vídeo montado."""
+    out = []
+    for c in m.get("capas", []):
+        if c["tipo"] not in ("audio", "video") or not c.get("medio") or c.get("alreves") or not c.get("volumen", 1):
+            continue
+        f = project.root / "analisis" / f"{c['medio']}.palabras.json"
+        if f.is_file():
+            v = c.get("velocidad", 1)
+            for a, b, w in read_json(f)["palabras"]:
+                t = c["ini"] + (a - c.get("desde", 0)) / v
+                if c["ini"] - 0.02 <= t < c["fin"]:
+                    out.append([round(max(t, c["ini"]), 3), round(min(c["ini"] + (b - c.get("desde", 0)) / v, c["fin"]), 3), w])
+    return sorted(out)
+
+
 def words_of(p, mid):
     f = p.root / "analisis" / f"{mid}.palabras.json"
     if not f.exists():

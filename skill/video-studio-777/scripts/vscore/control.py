@@ -89,7 +89,7 @@ def sound_file(sid):
 def info():
     """Lo que la aplicación necesita para dibujar sus formularios: sale del mismo sitio que la validación."""
     return {"catalogo": {k: {"campos": {f: {"regla": list(r), "obligatorio": bool(need)} for f, (r, need) in s.items()}, "efectos": motion.EFFECTS[k]} for k, s in motion.SCENES.items()},
-            "capas": {"entradas": list(layers.MOVES), "formas": list(layers.SHAPES)}, "formatos": [{"id": k, "nombre": n, "ancho": plans.PRESETS[k][0], "alto": plans.PRESETS[k][1], "para": t} for k, (n, t) in motion.FORMATS.items()],
+            "capas": {"entradas": list(layers.MOVES), "formas": list(layers.SHAPES), "medida": layers.CUSTOM, "curvas": layers.CURVES}, "paletas": [{"id": k, "nombre": n, "descripcion": d, "tema": t, "fondo": f} for k, (n, d, t, f) in looks.PALETTES.items()], "formatos": [{"id": k, "nombre": n, "ancho": plans.PRESETS[k][0], "alto": plans.PRESETS[k][1], "para": t} for k, (n, t) in motion.FORMATS.items()],
             "fondos": looks.listing(looks.BACKGROUNDS), "efectos": looks.listing(looks.FX), "transiciones": looks.listing(looks.TRANSITIONS),
             "sonidos": [{**s, "archivo": f"sonido-{s['id']}-{sounds.key(s['id'])}.wav"} for s in sounds.SOUNDS], "musicas": sounds.MUSIC, "efectos_audio": sounds.EFFECTS, **{("textos_animados" if k == "textos" else k): v for k, v in elements.info().items()}, "iconos": sorted(motion.ICONS), "recursos": resources.listing(), "perfiles": [styles.get(n) for n in styles.names()], "activo": styles.active()}
 

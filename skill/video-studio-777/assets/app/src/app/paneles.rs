@@ -20,12 +20,14 @@ impl Estudio {
             ui.add_space(6.0);
             if boton(ui, "Abrir carpeta", Tono::Normal).clicked() { ac = Some((2, String::new())); }
             ui.add_space(8.0);
-            ui.label(rf("Vídeos importados", 14.0, TEXTO));
-            for m in self.vista.l("medios").iter().filter(|m| matches!(m.s("clase"), "" | "video")) {
+            ui.label(rf("Grabaciones", 14.0, TEXTO));
+            for m in self.vista.l("medios").iter().filter(|m| m.s("clase") != "imagen") {
+                let audio = m.s("clase") == "audio";
                 ui.label(rt(format!("{}\n{} · {}", m.s("archivo"), m.s("tamano"), reloj(m.n("duracion"))), 12.5, SUAVE));
                 if !m.b("existe") { ui.label(rt("Falta el original.", 12.5, ROJO)); continue; }
                 ui.horizontal_wrapped(|ui| {
-                    if boton(ui, "Quitar silencios", Tono::Normal).on_hover_text("Crea una versión sin pausas. El original no se toca").clicked() { ac = Some((3, m.s("id").into())); }
+                    if boton(ui, "Proponer cortes", Tono::Normal).on_hover_text("Escucha lo que se dice y te propone ganchos, cortes y textos. Tú eliges").clicked() { ac = Some((5, m.s("id").into())); }
+                    if !audio && boton(ui, "Quitar silencios", Tono::Normal).on_hover_text("Crea una versión sin pausas. El original no se toca").clicked() { ac = Some((3, m.s("id").into())); }
                     if boton(ui, "Transcribir", Tono::Normal).on_hover_text("Saca lo que se dice, para subtítulos. Se hace en tu equipo y tarda").clicked() { ac = Some((4, m.s("id").into())); }
                 });
             }
@@ -35,6 +37,7 @@ impl Estudio {
             Some((1, r)) => { let d = self.vista.l("planes").iter().find(|p| p.s("prueba") == r).map_or(0.0, |p| p.n("prueba_desde")); if let Some(n) = self.vista.l("planes").iter().map(|p| p.s("nombre").to_owned()).find(|n| r.contains(&format!("{n}_"))) { if !self.en_borrador { self.elige_version(&n); } } self.reproduce(&r, d, true); }
             Some((2, _)) => { abre_carpeta(&self.raiz().join("salidas")); }
             Some((3, id)) => { self.avisa("Buscando silencios…"); let (m, r) = (self.m.clone(), self.ruta()); std::thread::spawn(move || { let a = m.corre(&["analyze".into(), r.clone(), id.clone()]); let x = if a.b("ok") { m.corre(&["propose".into(), r, id]) } else { a }; let _ = m.tx.send(Msg::Hecho { que: "guardada".into(), r: x }); m.ctx.request_repaint(); }); }
+            Some((5, id)) => self.propone(&id, 60.0),
             Some((4, id)) => if self.recurso("subtitulos").b("instalado") { self.avisa("Transcribiendo en tu equipo. Puedes seguir usando la aplicación."); self.pide("analisis", "transcribe", &[&id]); } else { self.confirma = Some("subtitulos".into()); },
             _ => {}
         }
@@ -65,9 +68,9 @@ impl Estudio {
             if self.animado() {
                 ui.add_space(8.0);
                 if !voz.is_null() {
-                    let (mut v, mut vol) = (voz.n("velocidad") as f32, voz.n("volumen") as f32);
-                    let a = ui.add(Slider::new(&mut v, 0.7..=1.4).step_by(0.05).text("velocidad")).changed();
-                    let b = ui.add(Slider::new(&mut vol, 0.3..=1.5).step_by(0.05).text("volumen")).changed();
+                    let (mut v, mut vol) = (voz.n("velocidad"), voz.n("volumen"));
+                    let a = mueve(ui, &mut v, 0.7..=1.4, 0.05, "", "velocidad");
+                    let b = mueve(ui, &mut vol, 0.3..=1.5, 0.05, "", "volumen");
                     if a || b { let (v, vol) = ((v * 100.0).round() / 100.0, (vol * 100.0).round() / 100.0); self.cambia(|p| { p["motion"]["voz"]["velocidad"] = json!(v); p["motion"]["voz"]["volumen"] = json!(vol); }); }
                     if boton(ui, "Cuadrar escenas con la voz", Tono::Normal).on_hover_text("Alarga las escenas donde la locución no quepa").clicked() { ajusta = true; }
                 }
@@ -156,7 +159,7 @@ impl Estudio {
                 if ui.add(Button::new(rt(if ef.is_empty() { "Sin efectos".to_owned() } else { ef.join(", ") }, 12.5, TEXTO)).corner_radius(12)).clicked() { self.izq = Izq::Efectos; self.efecto_tab = 1; }
                 if ui.add(Button::new(rt(if e["fondo"].is_object() { format!("Fondo: {}", e["fondo"].s("tipo")) } else { "Fondo del vídeo".to_owned() }, 12.5, TEXTO)).corner_radius(12)).clicked() { self.izq = Izq::Fondos; self.fondo_escena = true; }
             });
-            if let Some(cs) = cat[e.s("tipo")]["campos"].as_object() { for (k, d) in cs { campo(ui, &mut e, k, d, &self.info); } }
+            if let Some(cs) = cat[e.s("tipo")]["campos"].as_object() { for (k, d) in cs { campo(ui, &mut e, k, d, &self.info, self.vista.l("medios")); } }
             ui.add_space(4.0);
             ui.label(rt("Lo que dice la voz", 12.5, SUAVE)).on_hover_text("[Quarki|Cuarqui] enseña una cosa y pronuncia otra");
             let mut t = e.s("locucion").to_owned();
@@ -175,13 +178,13 @@ impl Estudio {
             let m = self.plan["motion"].clone();
             let mut c = if m["color"].is_object() { m["color"].clone() } else { json!({}) };
             let mut cambio = false;
-            for (k, n) in [("brillo", "brillo"), ("contraste", "contraste"), ("saturacion", "saturación"), ("temperatura", "temperatura")] { let mut v = c.n(k) * 100.0; if ui.add(Slider::new(&mut v, -100.0..=100.0).step_by(1.0).text(n)).changed() { c[k] = json!(v / 100.0); cambio = true; } }
+            for (k, n) in [("brillo", "brillo"), ("contraste", "contraste"), ("saturacion", "saturación"), ("temperatura", "temperatura")] { let mut v = c.n(k) * 100.0; if mueve(ui, &mut v, -100.0..=100.0, 1.0, "", n) { c[k] = json!(v / 100.0); cambio = true; } }
             if m["color"].is_object() && boton(ui, "Color original", Tono::Plano).clicked() { self.cambia(|p| if let Some(o) = p["motion"].as_object_mut() { o.remove("color"); }); return; }
             if cambio { self.cambia(|p| p["motion"]["color"] = c); }
             let mut v = m["musica"].get("volumen").and_then(V::as_f64).unwrap_or(1.0);
-            if ui.add(Slider::new(&mut v, 0.0..=1.5).step_by(0.05).text("música")).changed() { let v = (v * 100.0).round() / 100.0; self.cambia(|p| p["motion"]["musica"]["volumen"] = json!(v)); }
+            if mueve(ui, &mut v, 0.0..=1.5, 0.05, "", "música") { let v = (v * 100.0).round() / 100.0; self.cambia(|p| p["motion"]["musica"]["volumen"] = json!(v)); }
             let mut b = m["musica"].n("bpm");
-            if ui.add(Slider::new(&mut b, 70.0..=180.0).step_by(1.0).text("ritmo (ppm)")).changed() { self.cambia(|p| p["motion"]["musica"]["bpm"] = json!(b)); }
+            if mueve(ui, &mut b, 70.0..=180.0, 1.0, "", "ritmo (ppm)") { self.cambia(|p| p["motion"]["musica"]["bpm"] = json!(b)); }
         });
     }
     pub fn proceso_ui(&mut self, ui: &mut Ui) {
@@ -206,15 +209,23 @@ impl Estudio {
     }
 }
 
-fn campo(ui: &mut Ui, e: &mut V, k: &str, d: &V, info: &V) {
+fn campo(ui: &mut Ui, e: &mut V, k: &str, d: &V, info: &V, medios: &[V]) {
     let r = d.l("regla");
     let max = |i: usize| r.get(i).and_then(V::as_u64).unwrap_or(100) as usize;
     ui.add_space(2.0);
-    ui.label(rt(k, 12.5, SUAVE));
+    ui.label(rt(match k { "sobre" => "línea de arriba", "pie" => "línea de abajo", "alinea" => "alineación", "medio" => "foto", "otro" => "texto contrario", k => k }, 12.5, SUAVE));
     match r.first().and_then(V::as_str).unwrap_or("") {
         "texto" => { let mut t = e.s(k).to_owned(); let w = if matches!(k, "texto" | "sub") { TextEdit::multiline(&mut t).desired_rows(2) } else { TextEdit::singleline(&mut t) }; if ui.add(w.id_salt(k).char_limit(max(1)).desired_width(f32::INFINITY)).changed() { if t.is_empty() && !d.b("obligatorio") { if let Some(o) = e.as_object_mut() { o.remove(k); } } else { e[k] = json!(t); } } }
         "numero" => { let mut v = e.n(k); if ui.add(DragValue::new(&mut v).speed(1.0).range(r[1].as_f64().unwrap_or(0.0)..=r[2].as_f64().unwrap_or(1e6)).max_decimals(0)).changed() { e[k] = json!(v.round() as i64); } }
         "opcion" => { let v = e.s(k).to_owned(); ComboBox::from_id_salt(k).selected_text(v.clone()).show_ui(ui, |ui| for o in r[1..].iter().filter_map(V::as_str) { if ui.selectable_label(o == v, o).clicked() { e[k] = json!(o); } }); }
+        "medio" => {
+            let v = e.s(k).to_owned();
+            let nombre = |id: &str| medios.iter().find(|m| m.s("id") == id).map_or("Ninguna", |m| m.s("archivo")).to_owned();
+            ComboBox::from_id_salt(k).width(200.0).selected_text(nombre(&v)).show_ui(ui, |ui| {
+                if !d.b("obligatorio") && ui.selectable_label(v.is_empty(), "Ninguna").clicked() { if let Some(o) = e.as_object_mut() { o.remove(k); } }
+                for m in medios.iter().filter(|m| m.s("clase") == "imagen") { if ui.selectable_label(m.s("id") == v, m.s("archivo")).clicked() { e[k] = m["id"].clone(); } }
+            });
+        }
         "datos" => {
             let mut l = e.l(k).to_vec();
             let (antes, mut quita) = (l.clone(), None);

@@ -31,7 +31,7 @@ class Validacion(unittest.TestCase):
             "tipo": lambda g: e0(g).update(tipo="magia"), "campo": lambda g: e0(g).update(zoom=1),
             "falta": lambda g: e0(g).pop("texto"), "dur": lambda g: e0(g).update(dur=60),
             "texto largo": lambda g: e0(g).update(texto="a" * 200), "vacío": lambda g: g["motion"].update(escenas=[]),
-            "color": lambda g: g["motion"].update(tema={"a": "red;}"}), "preset": lambda g: g.update(preset="1080p60"),
+            "color": lambda g: g["motion"].update(tema={"a": "red;}"}), "preset": lambda g: g.update(preset="720p60"),
             "recurso": lambda g: g["motion"].update(recursos={"avatar": __file__}),
             "mezcla": lambda g: g.update(segmentos=[]),
         }.items():

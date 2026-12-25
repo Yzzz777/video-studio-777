@@ -17,10 +17,12 @@ SHAPES = {
     "resalte": ("Resalte", "Pasada de rotulador; ponla con mezcla multiplicar o detrás", "Marcador", 0.2),
     "corchetes": ("Corchetes", "Cuatro esquinas de visor para encuadrar", "Marcador", 1),
     "onda": ("Onda", "Línea ondulada", "Líneas", 0.16),
+    "tiza": ("Tiza", "Garabato en zigzag, hecho a mano; con trazo se dibuja solo", "Marcador", 0.3),
+    "rafaga": ("Ráfaga", "Trazos de tiza que salen del centro, para rodear algo", "Marcador", 1),
     "estallido": ("Estallido", "Explosión de cómic para un aviso", "Mensajes", 0.86),
     "cinta": ("Cinta", "Banda con las puntas dobladas para un título", "Mensajes", 0.26),
 }
-LINES = {"linea", "flecha", "marco", "subrayado", "corchetes", "onda"}  # se dibujan a trazo; no tienen relleno
+LINES = {"linea", "flecha", "marco", "subrayado", "corchetes", "onda", "tiza", "rafaga"}  # se dibujan a trazo; no tienen relleno
 # id: (nombre, descripción, categoría, texto por defecto o None si no lleva)
 STICKERS = {
     "fuego": ("Fuego", "Llama que baila", "Reacciones", None),
@@ -80,11 +82,12 @@ TEXT_FX = {
     "letra": ("Letra a letra", "Las letras crecen una tras otra"), "onda": ("Onda", "Las letras suben y bajan sin parar"), "rebote": ("Rebote", "Las letras caen y rebotan"),
     "brillo": ("Brillo", "Un reflejo cruza el texto cada poco"), "contorno": ("Contorno", "Se dibuja el borde y luego se rellena"), "tachado": ("Tachado", "Una raya tacha el texto"),
 }
-FONTS = {"normal": ("Normal", "La letra del vídeo"), "fina": ("Fina", "Trazo delgado"), "negrita": ("Negrita", "Trazo muy grueso"), "mono": ("Mono", "Ancho fijo, de código")}
+FONTS = {"normal": ("Normal", "La letra del vídeo"), "fina": ("Fina", "Trazo delgado"), "negrita": ("Negrita", "Trazo muy grueso"), "mono": ("Mono", "Ancho fijo, de código"),
+         "serif": ("Con remates", "Como la de un libro o una revista"), "cursiva": ("Cursiva", "Con remates, ligera e inclinada"), "condensada": ("Condensada", "Estrecha y alta, para titulares")}
 
 VISUAL = ("mezcla",)
 TYPES = {"forma": ("figura", "color", "borde", "relleno", "alto", "trazo", *VISUAL), "pegatina": ("pegatina", "color", "texto", "anima", *VISUAL)}
-EXTRA = {"texto": ("anima_texto", "letra", *VISUAL), "imagen": ("mascara", "suave", *VISUAL), "video": ("mascara", "suave", *VISUAL)}
+EXTRA = {"texto": ("anima_texto", "letra", *VISUAL), "imagen": ("mascara", "suave", "troquel", *VISUAL), "video": ("mascara", "suave", *VISUAL)}
 
 
 def _pick(v, d, where):
@@ -155,6 +158,8 @@ def check(c, w="capa"):
             out["forma"] = "circulo" if m in SQUARE else "libre"  # el motor prepara la foto cuadrada o entera según esto
         elif "suave" in c:
             raise VSError(f"{w}.suave: solo se usa con mascara")
+        if "troquel" in c:
+            out["troquel"] = _num(c["troquel"], 0, 40, f"{w}.troquel")
     if kind in ("forma", "pegatina") and "color" in c:
         out["color"] = _color(c["color"], f"{w}.color")
     if kind != "audio" and "mezcla" in c:

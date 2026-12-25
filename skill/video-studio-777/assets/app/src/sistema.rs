@@ -250,7 +250,7 @@ impl Drop for Altavoz { fn drop(&mut self) { unsafe { for n in [&b"snd_pcm_drop"
 #[cfg(windows)]
 pub fn letras() -> Vec<(&'static str, Option<Vec<u8>>)> {
     let d = PathBuf::from(std::env::var("WINDIR").unwrap_or("C:\\Windows".into())).join("Fonts");
-    [("ui", "segoeui.ttf"), ("neg", "seguisb.ttf"), ("sim", "seguisym.ttf"), ("mono", "consola.ttf"), ("ico", "segmdl2.ttf")].map(|(n, a)| (n, std::fs::read(d.join(a)).ok())).into()
+    [("ui", "segoeui.ttf"), ("neg", "seguisb.ttf"), ("sim", "seguisym.ttf"), ("mono", "consola.ttf"), ("ico", "segmdl2.ttf"), ("serif", "georgiab.ttf"), ("cursiva", "georgiai.ttf"), ("condensada", "bahnschrift.ttf")].map(|(n, a)| (n, std::fs::read(d.join(a)).ok())).into()
 }
 #[cfg(unix)]
 pub fn letras() -> Vec<(&'static str, Option<Vec<u8>>)> {
@@ -259,5 +259,8 @@ pub fn letras() -> Vec<(&'static str, Option<Vec<u8>>)> {
         ("neg", busca(&["noto/NotoSans-Bold.ttf", "NotoSans-Bold.ttf", "dejavu/DejaVuSans-Bold.ttf", "DejaVuSans-Bold.ttf", "liberation/LiberationSans-Bold.ttf"])),
         ("sim", busca(&["dejavu/DejaVuSans.ttf", "DejaVuSans.ttf"])),
         ("mono", busca(&["dejavu/DejaVuSansMono.ttf", "DejaVuSansMono.ttf", "noto/NotoSansMono-Regular.ttf", "NotoSansMono-Regular.ttf"])),
+        ("serif", busca(&["noto/NotoSerif-Bold.ttf", "NotoSerif-Bold.ttf", "dejavu/DejaVuSerif-Bold.ttf", "DejaVuSerif-Bold.ttf", "liberation/LiberationSerif-Bold.ttf"])),
+        ("cursiva", busca(&["noto/NotoSerif-Italic.ttf", "NotoSerif-Italic.ttf", "liberation/LiberationSerif-Italic.ttf"])),
+        ("condensada", busca(&["liberation-narrow/LiberationSansNarrow-Bold.ttf", "liberation/LiberationSansNarrow-Bold.ttf", "dejavu/DejaVuSansCondensed-Bold.ttf", "DejaVuSansCondensed-Bold.ttf"])),
         ("ico", Some(include_bytes!("../iconos-linux.ttf").to_vec()))]
 }

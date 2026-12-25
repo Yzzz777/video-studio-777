@@ -39,10 +39,11 @@ async function musica(guion, avisa = () => {}, tramo) {
   toca?.({ ac, guion, total, bpm, B, cortes, arranca, fin, enCalma, nota, soplo, golpe, bus, seco, hz, azar, pon, soltar, fuera, ruido, salida, D, L });
   guion.escenas.forEach((e, i) => { const t = cortes[i];
     if (i) { const x = e.transicion;
-      if (x === "disolver") { soplo(t - .1, .9, 400, 2600, .1); nota("sine", hz(84), t, .06, .3, .8, bus); } else { soplo(t - .45, .47, 300, 5200, x === "barrido" || x === "giro" ? .34 : .22); golpe(t, e.destello ? .85 : .4); }
+      if (x === "disolver") { soplo(t - .1, .9, 400, 2600, .1); nota("sine", hz(84), t, .06, .3, .8, bus); } else if (x === "corte") { soplo(t, .03, 2600, 1500, .16, "bandpass", false); if (e.destello) golpe(t, .7); } else { soplo(t - .45, .47, 300, 5200, x === "barrido" || x === "giro" ? .34 : .22); golpe(t, e.destello ? .85 : .4); }
       if (x === "glitch") for (let j = 0; j < 9; j++) nota("square", 180 + azar(i * 9 + j) * 2400, t + j * .035, .07, .002, .028, seco, 5000);
       if (x === "persiana") for (let j = 0; j < 9; j++) soplo(t + .03 + j * .026, .022, 5200 - j * 300, 3200, .2, "bandpass", false);
       if (x === "cortina") soplo(t, .6, 1400, 260, .2, "lowpass", false);
+      if (x === "rasgado") for (let j = 0; j < 16; j++) soplo(t + j * .032, .045, 2600 + azar(i * 7 + j) * 5200, 1500, .2 - j * .008, "bandpass", false);
       if (x === "giro") soplo(t - .2, .5, 900, 7000, .22, "highpass");
       if (x === "fogonazo") { soplo(t - .12, .14, 1200, 9000, .3, "highpass"); nota("sine", 2093, t, .09, .002, .7, bus); }
       if (e.destello) soplo(t - 1.9, 1.9, 500, 9000, .16, "highpass"); }

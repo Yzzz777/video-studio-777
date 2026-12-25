@@ -4,7 +4,14 @@
 
 > Free code signing provided by [SignPath.io](https://about.signpath.io), certificate by [SignPath Foundation](https://signpath.org).
 
-Until then, compare each file with the `SHA256SUMS` files in its [release](https://github.com/Yzzz777/video-studio-777/releases).
+Until then, there are two ways to check a file from its [release](https://github.com/Yzzz777/video-studio-777/releases):
+
+- Compare it with the `SHA256SUMS` files.
+- Since 0.6.0, every file carries a [build attestation](https://docs.github.com/en/actions/how-tos/secure-your-work/use-artifact-attestations/use-artifact-attestations): a signed statement from GitHub that it was built by this repository. It does not replace a Windows certificate, so Windows can still show an "unknown publisher" warning.
+
+```
+gh attestation verify Instalador777.exe -R Yzzz777/video-studio-777
+```
 
 - Committers and reviewers: [Yzzz777](https://github.com/Yzzz777)
 - Approvers: [Yzzz777](https://github.com/Yzzz777)

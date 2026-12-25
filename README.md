@@ -4,17 +4,22 @@ Edita y crea vídeos en tu equipo, con tu propia IA. Es una skill para Claude Co
 
 Web oficial: **[jrsystem7777.com](https://jrsystem7777.com)** · Creado por **¡! Yzzzzz** (SYSTEM 777)
 
-![El editor, con la línea de tiempo y el chat con la IA](fotos/editor.png)
+![El editor: código en vivo, registro de agentes, curva de movimiento y cada palabra en la línea de tiempo](fotos/editor.png)
 
 ## Qué hace
 
 - **Editor** con línea de tiempo, capas, pegatinas, textos, transiciones, efectos, fondos y sonidos.
-- **Vídeos animados** desde cero, con escenas 2D y 3D, y con música y sonidos propios.
-- **Formatos** vertical, horizontal, cuadrado y 4:5.
+- **Curvas y código en vivo:** mueve los tiradores o escribe el plan, y míralo cambiar.
+- **Vídeos animados** desde cero, con escenas 2D, 3D y de estilo revista, y con música y sonidos propios.
+- **Palabra a palabra:** el texto entra cuando se dice, y la línea de tiempo enseña cada palabra.
+- **Cortes propuestos** a partir de una grabación con voz; tú eliges.
+- **Formatos** vertical, horizontal, cuadrado y 4:5, a 30 o 60 fps.
 - **Voces** en español y subtítulos palabra a palabra, generados en tu equipo.
 - **IA con tu propia suscripción:** inicias sesión tú y ves con un cursor lo que toca cada agente.
 - **Estilos:** elige uno incluido o crea el tuyo a partir de un creador que te guste.
 - **Tus originales no se tocan** y la edición se puede deshacer.
+
+![Cortes propuestos a partir de una grabación](fotos/cortes.png)
 
 ![Pantalla de inicio con las plantillas](fotos/inicio.png)
 
@@ -106,7 +111,7 @@ Tus proyectos se conservan.
 La aplicación no tiene cuentas, anuncios ni estadísticas de uso, y no envía tus proyectos a ningún sitio por su cuenta.
 
 - [Política de privacidad](PRIVACY.md) (en inglés)
-- [Code signing policy](CODE_SIGNING.md): los archivos todavía no están firmados
+- [Code signing policy](CODE_SIGNING.md): los archivos todavía no llevan certificado de Windows; desde la 0.6.0 llevan un sello de GitHub que prueba que salieron de este código
 
 ## Licencia
 

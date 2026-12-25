@@ -10,7 +10,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 if sys.version_info < (3, 11):
     sys.exit("Hace falta Python 3.11 o posterior.")
 
-from vscore import VERSION, VSError, channel, control, draft, hw, library, media, plan as plans, project as proj, quick, render, resources, styles, study, subs  # noqa: E402
+from vscore import VERSION, VSError, channel, control, draft, hw, library, looks, media, plan as plans, project as proj, propose, quick, render, resources, styles, study, subs  # noqa: E402
 
 
 def status(p, verify=False):
@@ -67,6 +67,15 @@ def main():
     c.add_argument("medio")
     c.add_argument("--preset", default="1080p30", choices=plans.PRESETS)
     c.add_argument("--margin", type=float, default=0.12)
+    c = cmd("cutlist", "proponer cortes, ganchos y textos desde lo que se dice; no crea ningún plan")
+    c.add_argument("medio")
+    c.add_argument("--target", type=float, default=60, help="segundos que buscas, de 5 a 600")
+    c = cmd("cutlist-apply", "crear una versión nueva con las frases elegidas de la propuesta")
+    c.add_argument("medio")
+    c.add_argument("--mode", default="editorial", choices=propose.MODES)
+    c.add_argument("--use", type=int, nargs="+", help="números de frase; si no, las marcadas")
+    c.add_argument("--preset", default="vertical1080p30", choices=plans.PRESETS)
+    c.add_argument("--palette", default="gotham", choices=looks.PALETTES)
     c = cmd("plan", "validar un JSON y guardarlo como versión nueva")
     c.add_argument("archivo")
     c.add_argument("--profile", help="completa voz, subtítulos, colores y ritmo con un perfil, o 'activo'")
@@ -111,13 +120,22 @@ def main():
     c.add_argument("--to", help="carpeta que ya exista donde dejar también una copia")
     c.add_argument("--short", type=int, choices=(720, 1080), help="lado corto en píxeles; si no, el del formato")
     c.add_argument("--force", action="store_true")
+    batch = cmd("batch", "exportar varios planes aprobados, uno detrás de otro")
+    batch.add_argument("--plan", required=True, nargs="+")
+    batch.add_argument("--to", help="carpeta que ya exista donde dejar también una copia")
+    batch.add_argument("--short", type=int, choices=(720, 1080))
+    for c in (c, batch):
+        c.add_argument("--fps", type=int, choices=(30, 60), help="fotogramas por segundo; si no, los del formato")
+        c.add_argument("--quality", default="final", choices=("ligera", "final", "alta"))
+        c.add_argument("--mbps", type=float, help="bitrate fijo, de 1 a 80; sustituye a --quality")
     cmd("status", "estado del proyecto").add_argument("--verify", action="store_true", help="recalcula el SHA-256")
     cmd("view", "todos los datos del proyecto para la aplicación")
     c = cmd("scenes", "guardar escenas editadas como versión nueva")
     c.add_argument("--plan", required=True)
     c.add_argument("archivo", help="JSON con la lista de escenas")
     c = cmd("draft", "borrador compartido con la aplicación")
-    c.add_argument("accion", choices=("start", "show", "commit", "discard", "format"))
+    c.add_argument("accion", choices=("start", "show", "commit", "discard", "format", "check"))
+    c.add_argument("--file", help="para check: JSON con el plan que se quiere comprobar; no guarda nada")
     c.add_argument("--preset", help="para format: formato nuevo del vídeo")
     c = cmd("scopes", "histograma de un fotograma")
     c.add_argument("--plan", required=True, help="versión, o 'borrador'")
@@ -168,6 +186,10 @@ def main():
         d = plans.validate(plans.without_silences(a.medio, r, a.preset, a.margin), p)
         return {"plan": p.add_plan(d), "duracion_original": r["duracion"],
                 "duracion_nueva": round(plans.duration(d), 2), "contenido": d}
+    if a.cmd == "cutlist":
+        return propose.make(p, a.medio, a.target)
+    if a.cmd == "cutlist-apply":
+        return propose.apply(p, a.medio, a.mode, a.use, a.preset, a.palette)
     if a.cmd == "plan":
         d = proj.read_json(a.archivo)
         if a.profile:
@@ -182,6 +204,8 @@ def main():
     if a.cmd == "draft":
         if a.accion == "format":
             return draft.settings(p, {"formato": a.preset}, "persona")
+        if a.accion == "check":
+            return {"plan": plans.validate(proj.read_json(a.file), p)}
         return {"start": draft.start, "show": draft.summary, "commit": draft.commit, "discard": draft.discard}[a.accion](p)
     if a.cmd == "transcribe":
         with render.heavy_lock():
@@ -212,7 +236,9 @@ def main():
     if a.cmd == "approve":
         return {"aprobado": p.approve(a.plan, a.note, a.direct)}
     if a.cmd == "export":
-        return render.export(p, a.plan, a.encoder, a.force, a.name, a.to, a.short)
+        return render.export(p, a.plan, a.encoder, a.force, a.name, a.to, a.short, a.fps, a.quality, a.mbps)
+    if a.cmd == "batch":
+        return render.export_all(p, a.plan, to=a.to, short=a.short, fps=a.fps, quality=a.quality, mbps=a.mbps)
     if a.cmd == "status":
         return status(p, a.verify)
     if a.cmd in ("pause", "resume", "cancel"):

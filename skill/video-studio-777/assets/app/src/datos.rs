@@ -96,8 +96,12 @@ pub fn imagen(datos: &[u8], alto: u32) -> Option<ColorImage> {
 #[derive(Clone, Default)]
 pub struct Bloque { pub a: f64, pub b: f64, pub nombre: String }
 
+/// Una palabra dicha: desde, hasta y cuál es.
+pub type Dicha = (f64, f64, String);
+pub fn dichas(v: &V) -> Vec<Dicha> { v.as_array().into_iter().flatten().filter_map(|w| Some((w.get(0)?.as_f64()?, w.get(1)?.as_f64()?, w.get(2)?.as_str()?.to_owned()))).collect() }
+
 #[derive(Default)]
-pub struct Capa { pub i: usize, pub id: String, pub tipo: String, pub nombre: String, pub a: f64, pub b: f64, pub fila: usize, pub claves: Vec<f64> }
+pub struct Capa { pub i: usize, pub id: String, pub tipo: String, pub nombre: String, pub a: f64, pub b: f64, pub fila: usize, pub grupo: usize, pub claves: Vec<f64> }
 
 #[derive(Default)]
 pub struct Pistas { pub capas: Vec<Capa>, pub dur: f64, pub escenas: Vec<Bloque>, pub voz: Vec<Bloque>, pub efectos: Vec<Bloque>, pub musica: Vec<Bloque>, pub golpes: Vec<f64> }
@@ -139,14 +143,14 @@ pub fn pistas(plan: &V, catalogo: &V) -> Pistas {
     p.efectos.sort_by(|x, y| x.a.total_cmp(&y.a));
     p.dur = t.max(0.1);
     // lo que se ve y lo que suena van en pistas distintas, como en cualquier editor
-    let mut filas: [Vec<f64>; 2] = [vec![], vec![]];
+    let mut filas: [Vec<f64>; 3] = [vec![], vec![], vec![]]; // gráficos, fotos y vídeo, sonido
     for (i, c) in plan["motion"].l("capas").iter().enumerate() {
-        let (a, b, son) = (c.n("ini"), c.n("fin"), c.s("tipo") == "audio");
-        let f = &mut filas[son as usize];
+        let (a, b, grupo) = (c.n("ini"), c.n("fin"), match c.s("tipo") { "audio" => 2, "imagen" | "video" => 1, _ => 0 });
+        let f = &mut filas[grupo];
         let fila = f.iter().position(|f| *f <= a + 0.01).unwrap_or_else(|| { f.push(0.0); f.len() - 1 });
         f[fila] = b;
         let nombre = match c.s("tipo") { "texto" => limpio(c.s("texto")), "forma" => c.s("figura").replace('_', " "), "pegatina" => c.s("pegatina").replace('_', " "), t => { let n = match t { "imagen" => "Foto", "video" => "Vídeo", _ => "Audio" }; if c.s("sonido").is_empty() { format!("{n} {}", c.s("medio")) } else { c.s("sonido").replace('_', " ") } } };
-        p.capas.push(Capa { i, id: c.s("id").into(), tipo: c.s("tipo").into(), nombre, a, b, fila, claves: c.l("claves").iter().map(|k| k.n("t")).collect() });
+        p.capas.push(Capa { i, id: c.s("id").into(), tipo: c.s("tipo").into(), nombre, a, b, fila, grupo, claves: c.l("claves").iter().map(|k| k.n("t")).collect() });
     }
     if plan.get("motion").is_some() {
         let k = (plan["motion"]["musica"].n("arranca") as usize).min(es.len().saturating_sub(1));

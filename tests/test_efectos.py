@@ -51,14 +51,14 @@ class Validacion(Falso):
 
     def test_catalogo(self):
         i = control.info()
-        for k, n in (("fondos", 12), ("efectos", 12), ("transiciones", 9)):
+        for k, n in (("fondos", 15), ("efectos", 13), ("transiciones", 12)):
             self.assertEqual(len(i[k]), n)
             self.assertTrue(all(set(x) == {"id", "nombre", "descripcion"} and all(x.values()) for x in i[k]))
         self.assertEqual(i["catalogo"]["grafico"]["campos"]["datos"], {"regla": ["datos", 2, 6], "obligatorio": True})
         js = {f: (motion.ASSETS / f).read_text(encoding="utf-8") for f in motion.SCRIPTS}
         for lista, f in ((looks.BACKGROUNDS, "fondos.js"), (looks.FX, "efectos.js"), (motion.SCENES, "motor.js")):  # todo lo que se ofrece está dibujado
             for k in lista:
-                if lista is not motion.SCENES or k not in motion.SCENES3D:
+                if lista is not motion.SCENES or k not in motion.SCENES3D and k not in motion.SCENES_ED:
                     self.assertRegex(js[f], rf"\n  {k}\(")
         for f in motion.SCRIPTS:
             self.assertIn(f'src="{f}"', (motion.ASSETS / "index.html").read_text(encoding="utf-8"))
@@ -277,13 +277,13 @@ class Real(unittest.TestCase):
         es += [{**FRASE, "transicion": t, "efectos": [f], "fondo": {"tipo": "papel" if i % 2 else "aurora"}} for i, (f, t) in enumerate(zip(looks.FX, [*looks.TRANSITIONS, *looks.TRANSITIONS]))]
         es += NUEVAS + [{**e, "fondo": {"tipo": "papel"}} for e in NUEVAS]
         for i, e in enumerate(es):
-            ts += [a + 0.8] if i < 12 else [a - 0.05, a + 0.1, a + e["dur"] - 0.6]
+            ts += [a + 0.8] if i < len(looks.BACKGROUNDS) else [a - 0.05, a + 0.1, a + e["dur"] - 0.6]
             a += e["dur"]
         d = plan.validate({"preset": "vertical720p30", "motion": {"musica": {"arranca": 0}, "escenas": es + [{"tipo": "lienzo", "dur": 1}]}}, p)
         outs = [self.d / f"f{i}.jpg" for i in range(len(ts))]
         with render.heavy_lock(wait=100):
             motion.stills(d, p, ts, outs, p.root / "cache", short=180)
-        self.assertEqual(len({sha256(f) for f in outs[:12]}), 12)
+        self.assertEqual(len({sha256(f) for f in outs[:len(looks.BACKGROUNDS)]}), len(looks.BACKGROUNDS))
         for f, n in zip(outs, range(len(outs))):
             self.assertGreater(f.stat().st_size, 1500, n)
         papel, foto = outs[list(looks.BACKGROUNDS).index("papel")], outs[list(looks.BACKGROUNDS).index("foto")]

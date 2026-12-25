@@ -10,12 +10,16 @@ from .project import fingerprint
 
 LIMIT, FPS, GROW = 40, 30, 1.08  # GROW: cuánto crece una capa con movimiento lento; igual que en motor.js
 SHAPES = ("libre", "redondeada", "circulo")
-MOVES = ("ninguna", "aparece", "sube", "zoom", "rebota", "gira", "lateral")
+MOVES = ("ninguna", "aparece", "sube", "zoom", "rebota", "gira", "lateral", "medida")  # medida: con entra_con o sale_con
+BLUR = (0, 60)  # desenfoque, en puntos de un lienzo cuyo lado corto mide 1080
+# Entrada o salida a medida: campo -> (mínimo, máximo, valor de siempre)
+CUSTOM = {"dur": (0.05, 3, 0.5), "desenfoque": (*BLUR, 14), "sube": (-1920, 1920, 60), "lado": (-1920, 1920, 0), "escala": (0.1, 4, 1)}
+CURVES = {"suave": (0.2, 0.8, 0.2, 1), "expo": (0.16, 1, 0.3, 1), "lineal": (0, 0, 1, 1), "frena": (0, 0, 0.2, 1), "arranca": (0.6, 0, 1, 0.4), "ambas": (0.65, 0, 0.35, 1), "rebasa": (0.3, 1.6, 0.5, 1), "coge_impulso": (0.5, -0.4, 0.3, 1.3)}
 NUMS = {"x": (-0.5, 1.5, 0.5), "y": (-0.5, 1.5, 0.5), "ancho": (0.03, 3, 0.6), "giro": (-360, 360, 0), "opacidad": (0, 1, 1)}
 FLAGS = ("cubre", "movimiento", "sombra")
 TYPES = {"imagen": ("medio",), "video": ("medio", "desde", "volumen", "velocidad", "alreves", "efectos_audio", "entra", "sale"), "texto": ("texto", "tam", "color", "fondo"), "audio": ("medio", "sonido", "desde", "volumen", "efectos_audio", "velocidad", "entra", "sale")}
 TYPES = {k: v + elements.EXTRA.get(k, ()) for k, v in TYPES.items()} | elements.TYPES
-COMMON = ("id", "tipo", "ini", "fin", *NUMS, *FLAGS, "forma", "entrada", "salida", "claves")
+COMMON = ("id", "tipo", "ini", "fin", *NUMS, *FLAGS, "forma", "entrada", "salida", "claves", "desenfoque", "entra_con", "sale_con")
 
 
 def _num(v, a, b, where):
@@ -30,6 +34,20 @@ def _known(d, allowed, where):
     extra = set(d) - set(allowed)
     if extra:
         raise VSError(f"{where}: campo no implementado: {', '.join(sorted(extra))}. Admite: {', '.join(allowed)}")
+
+
+def check_curve(v, where):
+    """[x1, y1, x2, y2] de los dos tiradores, o el nombre de una de CURVES."""
+    if isinstance(v, str) and v in CURVES:
+        v = CURVES[v]
+    if not isinstance(v, (list, tuple)) or len(v) != 4:
+        raise VSError(f"{where}: cuatro números [x1, y1, x2, y2] o uno de {', '.join(CURVES)}")
+    return [_num(x, *((0, 1) if i % 2 == 0 else (-1, 2)), f"{where}[{i}]") for i, x in enumerate(v)]
+
+
+def check_custom(v, where):
+    _known(v, (*CUSTOM, "curva"), where)
+    return {**{k: _num(v.get(k, base), a, b, f"{where}.{k}") for k, (a, b, base) in CUSTOM.items()}, "curva": check_curve(v.get("curva", "suave"), f"{where}.curva")}
 
 
 def check(c, project, w="capa"):
@@ -100,17 +118,24 @@ def check(c, project, w="capa"):
         out[k] = c.get(k, base)
         if out[k] not in ok:
             raise VSError(f"{w}.{k}: usa {', '.join(ok)}")
+    if "desenfoque" in c:
+        out["desenfoque"] = _num(c["desenfoque"], *BLUR, f"{w}.desenfoque")
+    for k, move in (("entra_con", "entrada"), ("sale_con", "salida")):
+        if out[move] == "medida":  # si se vuelve a un movimiento de los hechos, lo que se había ajustado sobra
+            out[k] = check_custom(c.get(k, {}), f"{w}.{k}")
     out |= elements.check(c, w)
     keys = c.get("claves", [])
     if not isinstance(keys, list) or len(keys) > 20:
         raise VSError(f"{w}.claves: lista de 20 como mucho")
     out["claves"] = []
     for i, q in enumerate(keys):
-        _known(q, ("t", *NUMS), f"{w}.claves[{i}]")
+        _known(q, ("t", *NUMS, "desenfoque", "curva"), f"{w}.claves[{i}]")
         if "t" not in q:
             raise VSError(f"{w}.claves[{i}].t: falta el segundo, contado desde ini")
         out["claves"].append({"t": _num(q["t"], 0, 3600, f"{w}.claves[{i}].t"),
-                              **{k: _num(q[k], *NUMS[k][:2], f"{w}.claves[{i}].{k}") for k in NUMS if k in q}})
+                              **{k: _num(q[k], *NUMS[k][:2], f"{w}.claves[{i}].{k}") for k in NUMS if k in q},
+                              **({"desenfoque": _num(q["desenfoque"], *BLUR, f"{w}.claves[{i}].desenfoque")} if "desenfoque" in q else {}),
+                              **({"curva": check_curve(q["curva"], f"{w}.claves[{i}].curva")} if q.get("curva") is not None else {})})
     out["claves"].sort(key=lambda q: q["t"])
     return out
 

@@ -162,13 +162,21 @@ def profile():
     return name, PROFILES[name]
 
 
+QUALITY = {"ligera": ("31", "26"), "final": ("26", "21"), "alta": ("20", "17")}  # calidad constante de cada codificador; menos es mejor
+
+
 def encoder_args(encoder, quality="final"):
     """Sin B-frames: los fragmentos se unen sin recodificar y sin desfases de tiempo."""
+    if quality.startswith("mbps"):  # bitrate elegido por la persona
+        rate = float(quality[4:])
+        how = ["-b:v", f"{rate:g}M", "-maxrate", f"{rate * 1.4:g}M", "-bufsize", f"{rate * 2:g}M"]
+        return (["-c:v", "h264_qsv", "-preset", "medium", *how, "-bf", "0", "-pix_fmt", "nv12"] if encoder == "h264_qsv"
+                else ["-c:v", "libx264", "-preset", "veryfast", *how, "-bf", "0", "-pix_fmt", "yuv420p"])
     if encoder == "h264_qsv":
-        q = "26" if quality == "final" else "30"
+        q = QUALITY.get(quality, ("30",))[0]
         return ["-c:v", "h264_qsv", "-preset", "medium", "-global_quality", q, "-bf", "0", "-pix_fmt", "nv12"]
-    if quality == "final":
-        return ["-c:v", "libx264", "-preset", "veryfast", "-crf", "21", "-bf", "0", "-pix_fmt", "yuv420p"]
+    if quality in QUALITY:
+        return ["-c:v", "libx264", "-preset", "veryfast", "-crf", QUALITY[quality][1], "-bf", "0", "-pix_fmt", "yuv420p"]
     return ["-c:v", "libx264", "-preset", "ultrafast", "-crf", "28", "-bf", "0", "-pix_fmt", "yuv420p"]
 
 

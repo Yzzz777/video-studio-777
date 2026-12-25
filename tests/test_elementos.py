@@ -45,7 +45,7 @@ class Validacion(unittest.TestCase):
             self.assertTrue(lista, k)
             for x in lista:
                 self.assertTrue({"id", "nombre", "descripcion", "categoria"} <= set(x) and all(x[c] for c in ("id", "nombre", "descripcion", "categoria")), x)
-        self.assertEqual((len(elements.SHAPES), len(elements.STICKERS)), (14, 40))
+        self.assertEqual((len(elements.SHAPES), len(elements.STICKERS)), (16, 40))
 
     def test_el_dibujo_conoce_cada_id(self):
         for p in elements.STICKERS:

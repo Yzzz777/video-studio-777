@@ -2,6 +2,9 @@
 mod audio;
 mod capas;
 mod chat;
+mod codigo;
+mod cortes;
+mod curvas;
 mod cursores;
 mod elementos;
 mod extra;
@@ -19,6 +22,8 @@ use crate::motor::*;
 use crate::video::Video;
 use egui::*;
 use self::capas::Agarre;
+use self::codigo::Codigo;
+use self::cortes::Cortes;
 use self::cursores::Cursor;
 use self::inicio::Tarjeta;
 use self::marco::Exportar;
@@ -58,7 +63,7 @@ pub struct Estudio {
     capa: Option<String>, agarre: Option<Agarre>, lleva: Option<String>, minis: HashMap<String, Option<TextureHandle>>, grandes: HashMap<String, Option<TextureHandle>>, rutas: HashMap<String, PathBuf>,
     zoom: f64, desp: f64, exporta: Option<Exportar>, hecho_en: Option<String>, bicho: Option<TextureHandle>, galeria: bool, sel_vista: usize, fondo_escena: bool, efecto_tab: u8, busca: String, buscando: bool, hallazgos: Vec<V>, portapapeles: Option<(String, &'static str, String, V)>, clave_luego: bool, curva: &'static str, punto: Option<usize>, guias: u8, marcas: Vec<f64>, ayuda: bool, tira: Option<(String, String)>,
     medios_tab: u8, antes_ia: Option<V>, abiertos: std::collections::HashSet<usize>, plantillas: Vec<V>, plantilla_espera: Option<V>, plantilla_nueva: Option<V>, canal: String, envia_luego: Option<Instant>, panel_ia: Instant,
-    rapida: Option<(String, String, f64, f64)>, prox: Option<(String, String, f64, f64)>, pide_rapida: Option<Instant>, original: Option<String>, muestras: HashMap<String, Option<TextureHandle>>, ondas: HashMap<String, Option<Arc<Vec<f32>>>>, audio_tab: u8, filtra: String, elem_tab: u8, filtra_elem: String, guion: crate::prueba::Guion,
+    rapida: Option<(String, String, f64, f64)>, prox: Option<(String, String, f64, f64)>, pide_rapida: Option<Instant>, original: Option<String>, muestras: HashMap<String, Option<TextureHandle>>, ondas: HashMap<String, Option<Arc<Vec<f32>>>>, audio_tab: u8, filtra: String, elem_tab: u8, filtra_elem: String, cod: Codigo, cortes: Option<Cortes>, diario: Vec<V>, palabras: Vec<Dicha>, dichas: HashMap<String, Vec<Dicha>>, mov_tab: u8, capa_mov: bool, iman: bool, guion: crate::prueba::Guion,
 }
 
 impl Estudio {
@@ -81,7 +86,7 @@ impl Estudio {
             lugar: Lugar::Inicio, tarjetas: vec![], portadas: HashMap::new(), idea: String::new(), adjuntos: vec![], espera: None, prefs: V::Null, mira_cuenta: None,
             capa: None, agarre: None, lleva: None, minis: HashMap::new(), grandes: HashMap::new(), rutas: HashMap::new(), zoom: 1.0, desp: 0.0, exporta: None, hecho_en: None, bicho: None, galeria: false, sel_vista: 0, fondo_escena: false, efecto_tab: 0, busca: String::new(), buscando: false, hallazgos: vec![], portapapeles: None, clave_luego: false, curva: "x", punto: None, guias: 0, marcas: vec![], ayuda: false, tira: None,
             medios_tab: 0, antes_ia: None, abiertos: Default::default(), plantillas: vec![], plantilla_espera: None, plantilla_nueva: None, canal: String::new(), envia_luego: None, panel_ia: ahora,
-            rapida: None, prox: None, pide_rapida: None, original: None, muestras: HashMap::new(), ondas: HashMap::new(), audio_tab: 0, filtra: String::new(), elem_tab: 0, filtra_elem: String::new(), guion: crate::prueba::Guion::lee(),
+            rapida: None, prox: None, pide_rapida: None, original: None, muestras: HashMap::new(), ondas: HashMap::new(), audio_tab: 0, filtra: String::new(), elem_tab: 0, filtra_elem: String::new(), cod: Codigo::nuevo(true), cortes: None, diario: vec![], palabras: vec![], dichas: HashMap::new(), mov_tab: 0, capa_mov: false, iman: true, guion: crate::prueba::Guion::lee(),
         };
         e.prefs = lee(&e.m.casa.raiz.join("motor/app.json")).filter(V::is_object).unwrap_or(json!({}));
         if let Some(x) = MARCAS.iter().find(|x| x.id == e.prefs.s("marca")) { e.marca = x.id; }
@@ -104,6 +109,8 @@ impl Estudio {
         self.lugar = Lugar::Editor; self.capa = None; self.agarre = None; self.minis.clear(); self.grandes.clear(); self.ondas.retain(|k, _| k.starts_with("s:")); self.rutas.clear(); self.zoom = 1.0; self.desp = 0.0; self.rapida = None; self.prox = None; self.pide_rapida = None; self.original = None; self.hallazgos.clear(); self.buscando = false; self.medios_tab = 0; self.antes_ia = None; self.abiertos.clear(); self.galeria = false; self.izq = Izq::Escenas; self.der = Der::Chat;
         *self.m.mira.lock().unwrap() = self.raiz();
         self.lee_marcas();
+        self.cod = Codigo::nuevo(self.cod.vivo); self.cortes = None; self.dichas.clear(); self.palabras.clear();
+        self.diario = std::fs::read_to_string(self.raiz().join("vivo/ia.jsonl")).unwrap_or_default().lines().rev().take(80).filter_map(|l| serde_json::from_str(l).ok()).collect::<Vec<V>>().into_iter().rev().collect();
         let c = lee(&self.raiz().join("chat.json")).unwrap_or(V::Null);
         self.sesion = c.s("sesion").into();
         if let Some(x) = MARCAS.iter().find(|x| x.id == c.s("marca")) { self.marca = x.id; }
@@ -127,6 +134,7 @@ impl Estudio {
         self.plan = p;
         self.pist = pistas(&self.plan, &self.info["catalogo"]);
         self.sel = self.sel.min(escenas(&self.plan).len().saturating_sub(1));
+        self.oye_palabras();
     }
     fn animado(&self) -> bool { self.plan.get("motion").is_some() }
     fn trabajando(&self) -> bool { activo(&self.trabajo) }
@@ -165,7 +173,22 @@ impl Estudio {
         self.foto_pedida = Some(Instant::now());
         if self.modo != Modo::Foto { self.video = None; self.modo = Modo::Foto; }
     }
-    fn guarda_montaje(&mut self) { self.en_borrador = true; self.pist = pistas(&self.plan, &self.info["catalogo"]); self.tocado = Some(Instant::now()); }
+    /// Qué se dice y cuándo. En los animados lo deja escrito el motor al dibujar; en un montaje sale de la transcripción de cada vídeo.
+    fn oye_palabras(&mut self) {
+        if self.animado() { return; }
+        let segs = self.plan.l("segmentos").to_vec();
+        let (mut t, mut l) = (0.0, vec![]);
+        for s in &segs {
+            let id = s.s("medio").to_owned();
+            let f = self.raiz().join("analisis").join(format!("{id}.palabras.json"));
+            let w = self.dichas.entry(id).or_insert_with(|| lee(&f).map(|v| dichas(&v["palabras"])).unwrap_or_default());
+            let (a, b) = (s.n("inicio"), s.n("fin"));
+            l.extend(w.iter().filter(|w| w.0 >= a - 0.02 && w.0 < b).map(|w| (t + w.0 - a, t + w.1.min(b) - a, w.2.clone())));
+            t += b - a;
+        }
+        self.palabras = l;
+    }
+    fn guarda_montaje(&mut self) { self.en_borrador = true; self.pist = pistas(&self.plan, &self.info["catalogo"]); self.oye_palabras(); self.tocado = Some(Instant::now()); }
     fn deshaz(&mut self, atras: bool) {
         let p = if atras { self.atras.pop() } else { self.delante.pop() };
         let Some(p) = p else { return };
@@ -267,6 +290,7 @@ impl Estudio {
     fn hecho(&mut self, que: &str, r: V) {
         if que == "foto" { self.foto_en_curso = false; }
         if que == "busqueda" { self.buscando = false; }
+        if let Some(n) = que.strip_prefix("codigo ") { self.codigo_visto(n, &r); return; }
         if let Some(k) = que.strip_prefix("rapida ") {
             let espera = self.pide_rapida.take().is_some();
             if !r.b("ok") { if espera { self.avisa(r.s("error").to_owned()); } return; }
@@ -300,6 +324,7 @@ impl Estudio {
                     else if self.animado() { self.foto_pedida = Some(Instant::now()); }
                 }
             }
+            "montada" => { self.capa = None; self.sel = 0; self.t = 0.0; self.meta = 0.0; self.zoom = 1.0; self.desp = 0.0; self.foto_pedida = Some(Instant::now()); self.hecho("guardada", r); self.modo = Modo::Foto; self.tex = None; self.pide("vista", "view", &[]); }
             "guardada" => { self.version = r.s("plan").into(); self.en_borrador = false; self.atras.clear(); self.delante.clear(); let v = self.version.clone(); self.elige_version(&v); self.avisa(format!("Guardado como {v}. Las versiones anteriores siguen ahí.")); }
             "aprobado" => self.avisa("Aprobado. Ya puedes exportar."),
             "voz" => { let f = self.raiz().join(r.s("wav")); self.oye = Some(Video::abre(self.m.casa.herramienta("ffmpeg"), f, 0.0, 0.0, 0, false, true, self.m.ctx.clone())); }
@@ -309,7 +334,8 @@ impl Estudio {
             "ajuste" => { let n = r["alargadas"].as_object().map_or(0, |o| o.len()); self.avisa(if n == 0 { "La voz cabe en todas las escenas.".to_owned() } else { format!("{n} escenas alargadas para que quepa la voz.") }); }
             "nuevo" => { let n = r.s("carpeta").rsplit(['\\', '/']).next().unwrap_or("").to_owned(); if !n.is_empty() { self.abre(&n); self.plantilla_espera = self.plantilla_nueva.take(); if let Some(i) = self.espera.take() { self.texto = i; self.envia(); } else { self.izq = Izq::Medios; self.der = Der::Props; } } }
             "exportado" => { let c = r.s("copiado_a").to_owned(); if !c.is_empty() { self.hecho_en = Some(c); } self.pide("vista", "view", &[]); }
-            "analisis" => { self.avisa(format!("{} palabras transcritas. Ya puedes activar los subtítulos.", r.n("palabras"))); self.pide("vista", "view", &[]); }
+            "cortes" => { self.dichas.clear(); self.abre_cortes(r); }
+            "analisis" => { self.dichas.clear();  self.avisa(format!("{} palabras transcritas. Ya puedes activar los subtítulos.", r.n("palabras"))); self.pide("vista", "view", &[]); }
             "busqueda" => { self.hallazgos = r.l("imagenes").to_vec(); if self.hallazgos.is_empty() { self.avisa("No he encontrado nada con eso. Prueba en inglés o con menos palabras."); } }
             "imagen" => { self.medios_tab = 0; self.izq = Izq::Medios; self.avisa("Imagen añadida a tus medios. Arrástrala al vídeo."); }
             "proyectos" => { self.tarjetas = inicio::tarjetas(&self.m.casa); self.avisa(r.s("aviso").to_owned()); }
@@ -340,6 +366,9 @@ impl Estudio {
                 None => if self.en_borrador && self.animado() { self.en_borrador = false; self.pide("vista", "view", &[]); },
             }
         }
+        if let Some(w) = l.palabras { if self.animado() || self.plan.is_null() { self.palabras = dichas(&w); } }
+        self.diario.extend(l.pasos.iter().cloned());
+        if self.diario.len() > 300 { let n = self.diario.len() - 240; self.diario.drain(..n); }
         self.cola.extend(l.pasos);
         if !l.fotos.is_empty() && !self.trabajando() { self.video = None; self.modo = Modo::Foto; self.fotos = std::mem::take(&mut l.fotos).into(); self.foto_hasta = Instant::now(); }
         if let Some(t) = l.trabajo { self.trabajo = t; }
@@ -429,7 +458,8 @@ impl Estudio {
         if !self.fotos.is_empty() { ctx.request_repaint_after(Duration::from_millis(100)); }
         // ver la escena editada cuando paras de tocar
         if let Some(q) = self.foto_pedida {
-            if q.elapsed() > Duration::from_millis(1100) {
+            if self.foto_en_curso { ctx.request_repaint_after(Duration::from_millis(300)); } // hay otra a medias: espera su turno, no se pierde
+            else if q.elapsed() > Duration::from_millis(1100) {
                 self.foto_pedida = None;
                 if self.animado() && !self.trabajando() && !self.foto_en_curso && self.pensando.is_none() && self.video.is_none() {
                     let b = self.pist.escenas.get(self.sel).cloned().unwrap_or_default();
@@ -460,12 +490,18 @@ impl eframe::App for Estudio {
         self.sitios.retain(|k, _| k.starts_with("rail") || k == "chat"); // los demás se vuelven a apuntar al dibujar
         if self.pleno { CentralPanel::default().frame(marco(FONDO, Margin::ZERO)).show(ui, |ui| self.escenario(ui)); self.ventanas(&ctx); return; }
         Panel::top("barra").exact_size(46.0).frame(marco(FONDO, Margin::symmetric(8, 0))).show(ui, |ui| self.barra(ui));
-        Panel::bottom("tiempo").exact_size(256.0).frame(marco(PANEL, Margin::ZERO)).show(ui, |ui| self.tiempo(ui));
+        Panel::bottom("tiempo").exact_size(if ctx.content_rect().height() > 840.0 { 300.0 } else { 262.0 }).frame(marco(PANEL, Margin::ZERO)).show(ui, |ui| self.tiempo(ui));
         Panel::left("raíl").exact_size(74.0).frame(marco(FONDO, Margin::symmetric(5, 8))).show(ui, |ui| {
             ui.spacing_mut().item_spacing.y = 3.0;
             for (k, i, n) in [(Izq::Plantillas, "\u{ECA5}", "Plantillas"), (Izq::Medios, "\u{E8B9}", "Medios"), (Izq::Escenas, "\u{E8B2}", "Escenas"), (Izq::Texto, "\u{E8D2}", "Elementos"), (Izq::Audio, "\u{E8D6}", "Audio"), (Izq::Fondos, "\u{E91B}", "Fondos"), (Izq::Efectos, "\u{E790}", "Efectos"), (Izq::Voces, "\u{E720}", "Voces"), (Izq::Estilo, "\u{E771}", "Estilo")] { let (r, si) = rail(ui, i, n, self.izq == k); self.sitios.insert(format!("rail:{}", k as u8), r); if si { self.izq = k; } }
         });
         Panel::left("izquierda").exact_size(246.0).frame(marco(FONDO, Margin::same(10))).show(ui, |ui| match self.izq { Izq::Plantillas => self.plantillas_ui(ui), Izq::Medios => self.medios_ui(ui), Izq::Escenas => self.escenas_ui(ui), Izq::Texto => self.elementos_ui(ui), Izq::Audio => self.audio_ui(ui), Izq::Fondos => self.fondos_ui(ui), Izq::Efectos => self.efectos_ui(ui), Izq::Voces => self.voces_ui(ui), Izq::Estilo => self.estilo_ui(ui) });
+        if self.taller(&ctx) { Panel::left("taller").exact_size(if ctx.content_rect().width() > 1500.0 { 380.0 } else { 306.0 }).frame(Frame::new().fill(PANEL).inner_margin(Margin::same(9))).show(ui, |ui| {
+            let alto = ui.available_height();
+            ui.allocate_ui(vec2(ui.available_width(), alto * 0.7), |ui| { ui.set_min_height(alto * 0.7); self.codigo_ui(ui); });
+            ui.separator();
+            self.diario_ui(ui);
+        }); }
         Panel::right("derecha").exact_size(344.0).frame(marco(FONDO, Margin::same(12))).show(ui, |ui| {
             ui.horizontal(|ui| { ui.spacing_mut().item_spacing.x = 4.0; for (k, n) in [(Der::Props, "Propiedades"), (Der::Chat, "Chat con la IA"), (Der::Proceso, "Proceso")] { let y = ui.next_widget_position(); if pestana(ui, n, self.der == k) { self.der = k; } if k == Der::Chat { self.sitios.insert("chat".into(), Rect::from_min_size(y, vec2(90.0, 30.0))); } } });
             ui.add_space(4.0);

@@ -13,7 +13,7 @@ from .project import fingerprint, now, read_json, write_json
 AGENTS = ("director", "guionista", "diseno", "sonido", "revisor", "buscador", "montaje", "efectos", "persona")
 # En qué parte de la aplicación se hace cada cosa: allí va el cursor del agente.
 PANELS = ("medios", "escenas", "texto", "fondos", "efectos", "audio", "voces", "estilo", "archivos", "escenario", "tiempo", "exportar")
-WHERE = {"formato": "escenario", "alreves": "tiempo", "transicion": "efectos", "efectos": "efectos", "destello": "efectos", "color": "efectos", "fondo": "fondos", "tema": "fondos", "voz": "voces", "subtitulos": "voces", "locucion": "voces",
+WHERE = {"formato": "escenario", "alreves": "tiempo", "paleta": "fondos", "transicion": "efectos", "efectos": "efectos", "destello": "efectos", "color": "efectos", "fondo": "fondos", "tema": "fondos", "voz": "voces", "subtitulos": "voces", "locucion": "voces",
          "musica": "audio", "sonido": "audio", "volumen": "audio", "velocidad": "audio", "efectos_audio": "audio", "entra": "audio", "sale": "audio", "dur": "tiempo", "ini": "tiempo", "fin": "tiempo"}
 START = {"preset": "vertical1080p30", "motion": {"musica": {"arranca": 0}, "escenas": [{"tipo": "frase", "dur": 3, "texto": "Tu idea\n**empieza aquí.**"}]}}
 
@@ -191,8 +191,8 @@ def settings(p, changes, who="director"):
     """Ajustes de todo el vídeo: tema, fondo, musica, voz, subtitulos, color, notas. null quita voz, subtítulos, color o fondo."""
     d = load(p)
     m = d["plan"]["motion"]
-    if not isinstance(changes, dict) or not changes or set(changes) - {"tema", "musica", "voz", "subtitulos", "color", "fondo", "formato", "notas"}:
-        raise VSError("Ajustes admitidos: formato, tema, fondo, musica, voz, subtitulos, color y notas.")
+    if not isinstance(changes, dict) or not changes or set(changes) - {"tema", "musica", "voz", "subtitulos", "color", "fondo", "formato", "notas", "paleta"}:
+        raise VSError("Ajustes admitidos: formato, paleta, tema, fondo, musica, voz, subtitulos, color y notas.")
     for k, v in changes.items():
         if k == "notas":
             d["plan"]["notas"] = str(v or "")[:2000]
@@ -200,6 +200,10 @@ def settings(p, changes, who="director"):
             if not isinstance(v, str) or v not in motion.FORMATS:
                 raise VSError(f"formato: usa {', '.join(motion.FORMATS)}")
             d["plan"]["preset"] = v
+        elif k == "paleta":
+            if not isinstance(v, str) or v not in looks.PALETTES:
+                raise VSError(f"paleta: usa {', '.join(looks.PALETTES)}")
+            m["tema"], m["fondo"] = dict(looks.PALETTES[v][2]), {"tipo": looks.PALETTES[v][3], "intensidad": 0.6}
         elif v is None and k in ("voz", "subtitulos", "color", "fondo"):
             m.pop(k, None)
         elif not isinstance(v, dict):
@@ -218,7 +222,7 @@ def settings(p, changes, who="director"):
     store(p, d)
     for k, v in changes.items():
         note(p, who, "ajusta", None, k, v if isinstance(v, str) else json.dumps(v, ensure_ascii=False))
-    return {k: d["plan"]["preset"] if k == "formato" else m.get(k) for k in changes if k != "notas"}
+    return {k: d["plan"]["preset"] if k == "formato" else v if k == "paleta" else m.get(k) for k, v in changes.items() if k != "notas"}
 
 
 def commit(p, who="director"):

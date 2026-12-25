@@ -9,9 +9,18 @@ const sale = x => 1 - (1 - x) ** 3, entra = x => x ** 3;
 const ambos = x => x < .5 ? 4 * x ** 3 : 1 - (-2 * x + 2) ** 3 / 2;
 const muelle = x => x <= 0 ? 0 : x >= 1 ? 1 : 1 + 2.7 * (x - 1) ** 3 + 1.7 * (x - 1) ** 2;
 const mez = (a, b, x) => a + (b - a) * x;
+/** Curva con dos tiradores [x1, y1, x2, y2], como en los editores: una Bézier que va de (0, 0) a (1, 1). La aplicación hace la misma cuenta en curvas.rs. */
+function curva(p, k) {
+  if (p <= 0) return 0; if (p >= 1) return 1;
+  const en = (a, b, u) => 3 * a * u * (1 - u) ** 2 + 3 * b * u * u * (1 - u) + u ** 3; let a = 0, b = 1, u = p;
+  for (let i = 0; i < 26; i++) { if (en(k[0], k[2], u) < p) a = u; else b = u; u = (a + b) / 2; }
+  return en(k[1], k[3], u);
+}
 const azar = n => { const x = Math.sin(n * 127.1 + 311.7) * 43758.5453; return x - Math.floor(x); };
 const rgba = (hex, a) => `rgba(${[1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16)).join()},${lim(a)})`;
 const fuente = (tam, peso = 800) => `${peso} ${tam}px VS, "Segoe UI", sans-serif`;
+const serif = (tam, peso = 700, cursiva = false) => `${cursiva ? "italic " : ""}${peso} ${tam}px VSSerif, Georgia, "Noto Serif", "DejaVu Serif", "Liberation Serif", serif`;
+const estrecha = (tam, peso = 700) => `${peso} ${tam}px VSCondensada, "Bahnschrift Condensed", "Roboto Condensed", "Arial Narrow", "Liberation Sans Narrow", "DejaVu Sans Condensed", Impact, sans-serif`;
 const mono = (tam, peso = 600) => `${peso} ${tam}px VSMono, Consolas, monospace`;
 let claro = false; // el fondo de la escena que se está dibujando es claro
 const suma = () => claro ? "source-over" : "lighter", blanco = a => claro ? `rgba(27,20,54,${lim(a)})` : `rgba(255,255,255,${lim(a)})`;
@@ -27,6 +36,7 @@ function brillo(x, y, r, color, a) {
   c.fillStyle = g; c.fillRect(x - r, y - r, 2 * r, 2 * r);
 }
 function oro(y0, y1) {
+  if (luz(tema.clave) < .5) return tema.clave; // un acento oscuro, como el rojo editorial, va plano: el degradado es solo para dorados y claros
   const g = c.createLinearGradient(0, y0, 0, y1);
   if (claro) { g.addColorStop(0, mezcla(tema.a, "#000000", .08)); g.addColorStop(1, mezcla(tema.a, "#000000", .42)); return g; }
   g.addColorStop(0, "#FFF4C2"); g.addColorStop(.55, tema.clave); g.addColorStop(1, "#EE9F12"); return g;
@@ -235,7 +245,7 @@ const base = q => (q.cubre ? 1 : Math.max(...(q.claves.some(k => "ancho" in k) ?
 /** Valor de un campo en el segundo t de la capa: suave entre claves, y quieto antes de la primera y después de la última. */
 function valor(q, campo, t) {
   const k = q.claves.filter(k => campo in k); if (!k.length) return q[campo]; if (t <= k[0].t) return k[0][campo];
-  for (let i = 1; i < k.length; i++) if (t < k[i].t) return mez(k[i - 1][campo], k[i][campo], ambos(P(t, k[i - 1].t, k[i].t)));
+  for (let i = 1; i < k.length; i++) if (t < k[i].t) { const p = P(t, k[i - 1].t, k[i].t); return mez(k[i - 1][campo], k[i][campo], k[i - 1].curva ? curva(p, k[i - 1].curva) : ambos(p)); }
   return k.at(-1)[campo];
 }
 /** Cómo entra o sale: p va de 0 (fuera) a 1 (en su sitio). */
@@ -244,6 +254,8 @@ const MUEVE = {
   rebota: p => ({ a: lim(p * 4), z: Math.max(0, muelle(p)) }), gira: p => ({ a: sale(p), z: mez(.6, 1, sale(p)), g: (1 - sale(p)) * -.9 }),
   lateral: (p, x, w) => ({ x: (1 - sale(p)) * (x < W / 2 ? -x - w / 2 : W - x + w / 2) }),
 };
+/** Entrada o salida a medida: p de 0 (fuera) a 1 (en su sitio). Al salir sigue en el mismo sentido en vez de volver por donde vino. */
+function aMedida(m, p, sale) { const e = curva(p, m.curva), r = 1 - e, s = sale ? -1 : 1; return { a: lim(e * 1.4), x: r * m.lado * s, y: r * m.sube * s, z: Math.max(0, mez(m.escala, 1, e)), b: Math.max(0, r) * m.desenfoque }; }
 function silueta(q, w, h) { if (q.cubre || q.forma === "libre") { c.beginPath(); c.rect(-w / 2, -h / 2, w, h); } else caja(-w / 2, -h / 2, w, h, q.forma === "circulo" ? w / 2 : Math.min(36, w / 2, h / 2)); }
 function rellena(b, w, h) { const k = Math.min(b.width / w, b.height / h); c.drawImage(b, (b.width - w * k) / 2, (b.height - h * k) / 2, w * k, h * k, -w / 2, -h / 2, w, h); }
 /** Dibuja una vez, en su propio lienzo, un objeto de w x h centrado; 'nitidez' es lo máximo que llegará a crecer. */
@@ -264,14 +276,22 @@ function rotulo(q) { // texto con **clave** en dorado y caja opcional
     });
   });
 }
+/** Borde blanco de pegatina alrededor de la silueta de lo que haya en 'o'. */
+function troquela(o, w, h, t) {
+  const s = new OffscreenCanvas(o.width, o.height), x = s.getContext("2d"); x.drawImage(o, 0, 0); x.globalCompositeOperation = "source-in"; x.fillStyle = "#FFFDF8"; x.fillRect(0, 0, s.width, s.height);
+  const m = new OffscreenCanvas(Math.ceil((w + 2 * t) * escala), Math.ceil((h + 2 * t) * escala)), y = m.getContext("2d"); y.scale(escala, escala); y.translate(w / 2 + t, h / 2 + t);
+  for (let i = 0; i < 32; i++) { const a = i / 32 * TAU, r = t * (.9 + .1 * azar(i)); y.drawImage(s, -w / 2 + Math.cos(a) * r, -h / 2 + Math.sin(a) * r, w, h); } y.drawImage(s, -w / 2, -h / 2, w, h);
+  c.drawImage(m, -w / 2 - t, -h / 2 - t, w + 2 * t, h + 2 * t);
+}
 function lamina(q) { // foto entera, o solo la sombra si es un vídeo
   const b = fotos[q.id].b, w = base(q), h = q.cubre ? H : q.forma === "circulo" ? w : w * b.height / b.width, s = q.sombra && !q.cubre, foto = q.tipo === "imagen", suelto = foto && q.forma === "libre";
   if (!foto && !s) return { w, h };
-  const r = estampa(w, h, s ? MARGEN : 0, q.movimiento ? CRECE : 1, () => {
+  const r = estampa(w, h, s || q.troquel && foto ? MARGEN : 0, q.movimiento ? CRECE : 1, () => {
     const sombra = () => { if (s) { c.shadowColor = "rgba(0,0,0,.55)"; c.shadowBlur = 44 * escala; c.shadowOffsetY = 14 * escala; } };
     if (s && !suelto) { con(() => { sombra(); silueta(q, w, h); c.fillStyle = "#000"; c.fill(); });
       con(() => { c.globalCompositeOperation = "destination-out"; silueta(q, w - 3, h - 3); c.fill(); }); } // hueca: no oscurece lo que tenga transparencia
-    if (foto) con(() => { c.imageSmoothingQuality = "high"; if (suelto) sombra(); else if (!q.cubre) { silueta(q, w, h); c.clip(); } rellena(b, w, h); }); // un logotipo sin fondo da sombra con su forma
+    if (foto && q.troquel && !q.cubre) con(() => { const o = new OffscreenCanvas(Math.ceil(w * escala), Math.ceil(h * escala)), p = c; c = o.getContext("2d"); c.setTransform(escala, 0, 0, escala, o.width / 2, o.height / 2); if (!suelto) { silueta(q, w, h); c.clip(); } rellena(b, w, h); c = p; if (suelto && s) { c.shadowColor = "rgba(0,0,0,.5)"; c.shadowBlur = 40 * escala; c.shadowOffsetY = 12 * escala; } troquela(o, w, h, q.troquel); });
+    if (foto) con(() => { c.imageSmoothingQuality = "high"; if (suelto) { if (!q.troquel) sombra(); } else if (!q.cubre) { silueta(q, w, h); c.clip(); } rellena(b, w, h); }); // un logotipo sin fondo da sombra con su forma
   });
   if (foto) { b.close(); fotos[q.id].b = null; }
   return r;
@@ -280,14 +300,14 @@ function capas(T) {
   for (const q of guion.capas ?? []) {
     if (!activa(q, T)) continue;
     const t = T - q.ini, d = q.fin - q.ini, h = hechas[q.id] ??= hazElemento(q) ?? (q.tipo === "texto" ? rotulo(q) : lamina(q)), v = k => valor(q, k, t), x = q.cubre ? CX : v("x") * W, y = q.cubre ? CY : v("y") * H;
-    const mide = (q.tipo === "texto" || q.cubre ? 1 : v("ancho") * W / h.w) * (q.movimiento ? mez(1, CRECE, t / d) : 1), en = Math.min(.4, d / 2), fu = Math.min(.3, d / 2);
-    const E = t < en ? MUEVE[q.entrada](t / en, x, h.w * mide) : {}, S = t > d - fu ? MUEVE[q.salida](P(d - t, 0, fu), x, h.w * mide) : {};
+    const mide = (q.tipo === "texto" || q.cubre ? 1 : v("ancho") * W / h.w) * (q.movimiento ? mez(1, CRECE, t / d) : 1), me = q.entrada === "medida", ms = q.salida === "medida", en = Math.min(me ? q.entra_con.dur : .4, me ? d : d / 2), fu = Math.min(ms ? q.sale_con.dur : .3, ms ? d : d / 2);
+    const E = t >= en ? {} : me ? aMedida(q.entra_con, t / en) : MUEVE[q.entrada](t / en, x, h.w * mide), S = t <= d - fu ? {} : ms ? aMedida(q.sale_con, P(d - t, 0, fu), true) : MUEVE[q.salida](P(d - t, 0, fu), x, h.w * mide), b = (v("desenfoque") ?? 0) + (E.b ?? 0) + (S.b ?? 0);
     const a = v("opacidad") * (E.a ?? 1) * (S.a ?? 1), z = mide * (E.z ?? 1) * (S.z ?? 1), g = v("giro") * Math.PI / 180 + (E.g ?? 0) - (S.g ?? 0), px = x + (E.x ?? 0) + (S.x ?? 0), py = y + (E.y ?? 0) + (S.y ?? 0);
     if (a <= 0 || z <= 0) continue;
-    if (h.propio) { pintaElemento(q, h, { t, a, z, g, px, py }); continue; }
+    if (h.propio) { pintaElemento(q, h, { t, a, z, g, px, py, b }); continue; }
     con(() => {
       c.globalCompositeOperation = MEZCLA_CAPA[q.mezcla] ?? "source-over";
-      c.globalAlpha *= a; c.imageSmoothingQuality = z < .5 ? "medium" : "low";
+      c.globalAlpha *= a; c.imageSmoothingQuality = z < .5 ? "medium" : "low"; if (b > .2) c.filter = `blur(${(b * escala).toFixed(2)}px)`;
       if (h.o && !g && Math.abs(z * escala / h.k - 1) < 1e-4) { c.setTransform(1, 0, 0, 1, 0, 0); c.drawImage(h.o, Math.round(px * escala - h.o.width / 2), Math.round(py * escala - h.o.height / 2)); } // quieta: se pega en píxeles enteros
       else if (h.o) { c.translate(px, py); c.rotate(g); c.scale(z / h.k, z / h.k); c.drawImage(h.o, -h.o.width / 2, -h.o.height / 2); }
       if (q.tipo === "video") { c.setTransform(escala, 0, 0, escala, 0, 0); c.translate(px, py); c.rotate(g); c.scale(z, z); if (!q.cubre && q.forma !== "libre") { silueta(q, h.w, h.h); c.clip(); } rellena(fotos[q.id].b, h.w, h.h); }
@@ -606,7 +626,7 @@ function pinta(T, lienzo) {
   else if (entrada === "giro" && t < .3) latigo(entero(i, t, 1), 1 - sale(t / .3), -1);
   else if (salida === "giro" && t > d - .22) latigo(entero(i, t, 1), entra(P(t, d - .22, d)), 1);
   else {
-    if (otro && t < .35 && entrada !== "fogonazo") { // cambio de fondo: se funden
+    if (otro && t < .35 && entrada !== "fogonazo" && entrada !== "corte") { // cambio de fondo: se funden
       const b = entero(i, t, 1, false); fondo(T, i - 1); if (entrada !== "apertura") con(() => { c.globalAlpha = P(t, 0, .35); c.drawImage(b, 0, 0, W, H); });
     } else fondo(T, entrada === "apertura" && t < .6 ? i - 1 : i);
     if (entrada === "apertura" && t < .6) { // la escena nueva se abre en círculo sobre la anterior
@@ -622,7 +642,7 @@ function pinta(T, lienzo) {
   }
   const blanca = Math.max(e.destello && t < .8 ? .85 * Math.exp(-t * 8) : 0, entrada === "fogonazo" && t < .6 ? Math.exp(-t * 9) : 0, salida === "fogonazo" ? P(t, d - .12, d) ** 2 : 0);
   if (blanca > .004) { c.fillStyle = `rgba(255,255,255,${blanca})`; c.fillRect(0, 0, W, H); }
-  con(() => { c.globalAlpha = (claro ? .22 : 1) * (vertical() ? 1 : .6); pega("vineta", W, H, () => { const m = Math.max(W, H) / 1920, v = c.createRadialGradient(CX, CY, 700 * m, CX, CY, 1250 * m); v.addColorStop(0, "rgba(0,0,0,0)"); v.addColorStop(1, "rgba(0,0,0,.6)"); c.fillStyle = v; c.fillRect(0, 0, W, H); }, 0, 0); });
+  con(() => { c.globalAlpha = (claro ? .22 : PLIEGOS.has(fondoDe(i).tipo) ? .3 : 1) * (vertical() ? 1 : .6); pega("vineta", W, H, () => { const m = Math.max(W, H) / 1920, v = c.createRadialGradient(CX, CY, 700 * m, CX, CY, 1250 * m); v.addColorStop(0, "rgba(0,0,0,0)"); v.addColorStop(1, "rgba(0,0,0,.6)"); c.fillStyle = v; c.fillRect(0, 0, W, H); }, 0, 0); });
   capas(T);
   efectos(e, t, T, lienzo);
   colorea(lienzo);

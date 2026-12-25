@@ -35,7 +35,10 @@ vs777.py resources list | install ID
 vs777.py app     PROYECTO                           # abre la aplicación
 vs777.py preview PROYECTO [--plan v001] [--start 20] [--duration 10]
 vs777.py approve PROYECTO --plan v001 --note "palabras del usuario"
-vs777.py export  PROYECTO --plan v001 [--name "Mi vídeo"] [--to CARPETA] [--short 720]
+vs777.py export  PROYECTO --plan v001 [--name "Mi vídeo"] [--to CARPETA] [--short 720] [--fps 60] [--quality alta]
+vs777.py batch   PROYECTO --plan v003 v004          # varias aprobadas, una detrás de otra
+vs777.py cutlist PROYECTO m1 [--target 45]          # cortes y ganchos desde lo que se dice; no toca nada
+vs777.py cutlist-apply PROYECTO m1 [--mode editorial|montaje] [--use 1 3 4]   # versión nueva con esas frases
 vs777.py status  PROYECTO [--verify]
 vs777.py pause | resume | cancel  PROYECTO
 vs777.py reject  PROYECTO --plan v001
@@ -52,6 +55,8 @@ abierto antes de crear otro. Detalles y servidor MCP: [references/app-y-mcp.md](
 Lee el perfil activo (`profiles show`) antes de escribir un vídeo: dice en quién se inspira la persona, qué
 instrucciones hay que seguir y qué voz usa. Si te cuenta un gusto nuevo, ofrécete a guardarlo en el perfil. Para
 aprender el estilo de un creador pide un vídeo de ejemplo y usa `study`; con solo un nombre, no inventes cómo edita.
+Para un aire de revista (papel, tinta y un acento, palabra a palabra), curvas de movimiento, y para sacar cortes de una
+grabación con voz: [references/editorial.md](references/editorial.md).
 Voces, licencias, pronunciación y subtítulos: [references/voz-y-subtitulos.md](references/voz-y-subtitulos.md).
 Efectos de sonido, estilos de música y efectos de audio: [references/sonido.md](references/sonido.md). Imágenes libres y ver un canal:
 [references/imagenes-y-canales.md](references/imagenes-y-canales.md).
@@ -77,8 +82,8 @@ Efectos de sonido, estilos de música y efectos de audio: [references/sonido.md]
 7. **Informa** con los datos que devuelve el comando (duración, tiempo, RAM). No estimes calidad ni velocidad.
 
 ## Formatos
-`1080p30`, `1080p60`, `720p30`, `720p60`, `vertical1080p30`, `vertical720p30`, `vertical720p60`, `cuadrado1080p30`, `retrato1080p30`.
-Los vídeos animados admiten los de 30 fps.
+`1080p30`, `1080p60`, `720p30`, `720p60`, `vertical1080p30`, `vertical720p30`, `vertical720p60`, `vertical1080p60`, `cuadrado1080p30`, `retrato1080p30`.
+Los vídeos animados admiten los de 30 fps y, a 60, `vertical1080p60`, `vertical720p60` y `1080p60`.
 
 - YouTube: `1080p30`; juegos en 4 GB: `720p60`. TikTok, Reels y Shorts: `vertical1080p30` con `encaje: "recortar"`.
 - `recortar` corta por el centro. Si el sujeto está a un lado, avisa: el seguimiento todavía no existe.

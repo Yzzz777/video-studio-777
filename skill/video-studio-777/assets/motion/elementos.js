@@ -21,13 +21,15 @@ const FIGURA = {
   estallido: (w, h) => [{ p: lima(Array.from({ length: 28 }, (_, i) => { const a = (i / 28 - .25) * TAU, r = i % 2 ? .7 + .06 * azar(i) : .88 + .12 * azar(i + 4); return [Math.cos(a) * r * w / 2, Math.sin(a) * r * h / 2]; }), Math.min(w, h) * .012), c: 1 }],
   linea: w => [{ p: [[-w / 2, 0], [w / 2, 0]] }], onda: (w, h) => [{ p: Array.from({ length: 97 }, (_, i) => [(i / 96 - .5) * w, Math.sin(i / 96 * TAU * 4) * h * .42]) }],
   flecha: (w, h) => [{ p: [[-w / 2, 0], [w / 2 - 4, 0]] }, { p: [[w / 2 - h * .52, -h / 2], [w / 2, 0], [w / 2 - h * .52, h / 2]] }],
+  tiza: (w, h) => [{ p: Array.from({ length: 17 }, (_, i) => [(i / 16 - .5) * w + (azar(i + 3) - .5) * w * .03, (i % 2 ? -1 : 1) * h * (.34 + .16 * azar(i * 2.3))]) }],
+  rafaga: (w, h) => Array.from({ length: 18 }, (_, i) => { const a = (i + (azar(i + 60) - .5) * .5) / 18 * TAU, r0 = .5 + .1 * azar(i + 7), r1 = .8 + .2 * azar(i + 31); return { p: [[Math.cos(a) * r0 * w / 2, Math.sin(a) * r0 * h / 2], [Math.cos(a) * r1 * w / 2, Math.sin(a) * r1 * h / 2]], g: .7 + .6 * azar(i + 90) }; }),
   marco: (w, h) => [{ p: redondo(w, h, Math.min(w, h) * .07), c: 1 }],
   subrayado: (w, h) => [{ p: curva([-w / 2, h * .1], [-w * .2, -h * .5], [w * .2, -h * .35], [w / 2, -h * .2]) }, { p: curva([w * .38, h * .12], [w * .1, h * .05], [-w * .15, h * .2], [-w * .3, h * .5]), g: .62 }],
   corchetes: (w, h) => { const l = Math.min(w, h) * .24, r = l * .3; return [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([a, b]) => ({ p: [[w / 2, h / 2 - l], ...arco(w / 2 - r, h / 2 - r, r, r, 0, .25, 6), [w / 2 - l, h / 2]].map(([x, y]) => [a * x, b * y]) })); },
   diagonal: (w, h) => { const d = w * .14; return [{ p: lima([[-w / 2 + d, -h / 2], [w / 2, -h / 2], [w / 2 - d, h / 2], [-w / 2, h / 2]], w * .02), c: 1 }]; },
   tira: (w, h) => { const n = 26, b = (y, s) => Array.from({ length: n + 1 }, (_, i) => [(i / n - .5) * w * s, y * (h * .5 - h * .05 * azar(i * 3 + y * 7 + 20))]); return [{ p: [...b(-1, 1), ...b(1, -1)], c: 1 }]; },
 };
-const LINEAS = new Set(["linea", "flecha", "marco", "subrayado", "corchetes", "onda"]), CUADRADAS = new Set(["circulo", "estrella", "corazon"]);
+const LINEAS = new Set(["linea", "flecha", "marco", "subrayado", "corchetes", "onda", "tiza", "rafaga"]), CUADRADAS = new Set(["circulo", "estrella", "corazon"]);
 const camino = ls => { c.beginPath(); for (const { p, c: cierra } of ls) { p.forEach((q, i) => i ? c.lineTo(q[0], q[1]) : c.moveTo(q[0], q[1])); if (cierra) c.closePath(); } };
 /** Los trazos hasta la parte q de su largo total, uno detrás de otro. */
 function parcial(ls, q) {
@@ -40,6 +42,7 @@ function forma(q, w, h, p = 1) { // p: lo que lleva dibujada
   if (f === "cinta") { con(() => { const a = w * .11, k = h * .8, y = h * .2; c.beginPath(); c.rect(-w / 2 - 80, -h, (w + 160) * p, h * 2); c.clip(); c.fillStyle = tono(col, -.28); for (const s of [-1, 1]) { c.beginPath(); [[.5 * w, y - h / 2], [.5 * w - a * .45, y - h / 2 + k / 2], [.5 * w, y - h / 2 + k], [.5 * w - a * 1.5, y - h / 2 + k], [.5 * w - a * 1.5, y - h / 2]].forEach(([x, v]) => c.lineTo(x * s, v)); c.fill(); }
       c.fillStyle = tono(col, -.58); for (const s of [-1, 1]) { c.beginPath(); c.moveTo(s * (w / 2 - a), -h / 2 + k); c.lineTo(s * (w / 2 - a * 1.5), -h / 2 + k); c.lineTo(s * (w / 2 - a * 1.5), h / 2); c.fill(); } caja(-w / 2 + a, -h / 2, w - 2 * a, k, 6); c.fillStyle = col; c.fill(); if (q.borde) { c.lineWidth = q.borde.grosor; c.strokeStyle = q.borde.color ?? TINTA; c.stroke(); } }); return; }
   const g = q.borde?.grosor ?? (LINEAS.has(f) ? Math.max(8, Math.min(w * .035, 26)) : q.relleno ? 0 : 12), m = g / 2, ls = FIGURA[f](Math.max(2, w - 2 * m), Math.max(2, h - 2 * m)), raya = (l, col, g) => { c.strokeStyle = col; for (const s of l) { camino([s]); c.lineWidth = g * (s.g ?? 1); c.stroke(); } };
+  if (f === "tiza" || f === "rafaga") { const l = parcial(ls, p); con(() => { c.globalAlpha *= .62; for (let k = 0; k < 6; k++) con(() => { const d = g * .36; c.translate((azar(k + 11) - .5) * 2 * d, (azar(k + 23) - .5) * 2 * d); c.setLineDash([g * (1.2 + k * .7), g * (.1 + .14 * azar(k + 5))]); raya(l, col, g * .38); }); }); return; }
   if (LINEAS.has(f)) { const l = parcial(ls, p); if (q.borde?.color) raya(l, q.borde.color, g * 1.9); raya(l, col, g); return; }
   if (q.relleno && (p >= 1 || p > .6)) con(() => { c.globalAlpha *= P(p, .6, 1); camino(ls); c.fillStyle = col; c.fill(); });
   const bc = q.borde?.color ?? (q.relleno ? q.borde ? TINTA : col : col); if (g || p < 1) raya(parcial(ls, lim(p / .8)), bc, g || 10);
@@ -106,7 +109,7 @@ const bajada = x => 1 - (1 - x) ** 3;
 const QUIETA = { check: 1, candado: 1.8, wifi: 1.9, bombilla: .4, sorpresa: .4, clic: .1, suscribete: .1, confeti: .8, aplauso: .1, regalo: .28, cohete: .1, trofeo: .4, estrella: .36, bloque: 1.06, fuego: .1 }; // postura cuando anima es false
 
 /* ---- texto animado ---- */
-const LETRA = { normal: s => fuente(s), fina: s => fuente(s, 300), negrita: s => fuente(s, 900), mono: s => mono(s) };
+const LETRA = { normal: s => fuente(s), fina: s => fuente(s, 300), negrita: s => fuente(s, 900), mono: s => mono(s), serif: s => serif(s), cursiva: s => serif(s, 400, true), condensada: s => estrecha(s) };
 function mideTexto(q) {
   const f = LETRA[q.letra ?? "normal"](q.tam); c.font = f; const ls = lineas(q.texto), an = s => c.measureText(s).width, pad = q.fondo ? 30 : 0, alto = q.tam * 1.16, L = []; let n = 0, pal = 0;
   const anchos = ls.map(l => an(l.map(p => p.t).join(" "))), w = Math.max(...anchos, 1) + 2 * pad, h = ls.length * alto + 2 * pad;
@@ -148,15 +151,16 @@ function haz(q) {
   if (q.tipo === "pegatina") { const [col, f, aw = 200, ah = 200] = PEGATINA[q.pegatina], w = base(q), z = w / aw, dib = t => con(() => { c.scale(z, z); c.lineJoin = c.lineCap = "round"; K = q.color ?? col; for (fase of [0, 1]) f(t, q.texto); }); return { propio: 1, w, h: ah * z, dura: q.anima ? 1e9 : 0, quieto: () => estampa(w, ah * z, 20 + MARGEN, tope(w), () => conSombra(q, () => dib(QUIETA[q.pegatina] ?? 0))), vivo: dib }; }
   if (q.tipo === "texto" && ((q.anima_texto ?? "ninguna") !== "ninguna" || (q.letra ?? "normal") !== "normal")) { const m = mideTexto(q); return { propio: 1, w: m.w, h: m.h, texto: m, dura: finTexto(q, m), brilla: q.anima_texto === "brillo", quieto: () => estampa(m.w, m.h, MARGEN, tope(m.w), () => pintaTexto(q, m, 1e6)), vivo: t => pintaTexto(q, m, t) }; }
   if (q.mascara && fotos[q.id]?.b) { const b = fotos[q.id].b, w = base(q), h = CUADRADAS.has(q.mascara) ? w : w * b.height / b.width, r = { propio: 1, w, h, m: null, dura: 0 }; r.m = mascara(q, w, h);
-    if (q.tipo === "imagen") { const o = recorta(b, r); r.quieto = () => estampa(w, h, q.sombra ? MARGEN : 0, 1, () => con(() => { if (q.sombra) sombrea(); c.drawImage(o, -w / 2, -h / 2, w, h); })); r.o = null; b.close(); fotos[q.id].b = null; } else r.video = 1; return r; }
+    if (q.tipo === "imagen") { const o = recorta(b, r); r.quieto = () => estampa(w, h, q.sombra || q.troquel ? MARGEN : 0, 1, () => con(() => { if (q.troquel) { con(() => { if (q.sombra) sombrea(); troquela(o, w, h, q.troquel); }); } else if (q.sombra) sombrea(); c.drawImage(o, -w / 2, -h / 2, w, h); })); r.o = null; b.close(); fotos[q.id].b = null; } else r.video = 1; return r; }
   return null;
 }
 function conSombra(q, f) { if (!q.sombra) return f(); const o = new OffscreenCanvas(c.canvas.width, c.canvas.height), prev = c, M = c.getTransform(); c = o.getContext("2d"); c.setTransform(M); f(); c = prev; con(() => { c.setTransform(1, 0, 0, 1, 0, 0); sombrea(); c.drawImage(o, 0, 0); }); }
 const aparte = {}; // lienzos de paso, por tamaño
 function lienzoDe(w, h) { const k = Math.ceil(w / 64) * 64 + "x" + Math.ceil(h / 64) * 64, o = aparte[k] ??= new OffscreenCanvas(...k.split("x").map(Number)); return o; }
-function pega1(o, k, { a, z, g, px, py }, modo) { con(() => { c.globalAlpha *= a; c.globalCompositeOperation = modo; c.imageSmoothingQuality = z < .5 ? "medium" : "low"; if (!g && Math.abs(z * escala / k - 1) < 1e-4) { c.setTransform(1, 0, 0, 1, 0, 0); c.drawImage(o, Math.round(px * escala - o.width / 2), Math.round(py * escala - o.height / 2)); } else { c.translate(px, py); c.rotate(g); c.scale(z / k, z / k); c.drawImage(o, -o.width / 2, -o.height / 2); } }); }
+const nubla = b => { if (b > .2) c.filter = `blur(${(b * escala).toFixed(2)}px)`; };
+function pega1(o, k, { a, z, g, px, py, b }, modo) { con(() => { nubla(b); c.globalAlpha *= a; c.globalCompositeOperation = modo; c.imageSmoothingQuality = z < .5 ? "medium" : "low"; if (!g && Math.abs(z * escala / k - 1) < 1e-4) { c.setTransform(1, 0, 0, 1, 0, 0); c.drawImage(o, Math.round(px * escala - o.width / 2), Math.round(py * escala - o.height / 2)); } else { c.translate(px, py); c.rotate(g); c.scale(z / k, z / k); c.drawImage(o, -o.width / 2, -o.height / 2); } }); }
 function dibuja(q, h, u) {
-  const modo = MEZCLA_CAPA[q.mezcla] ?? "source-over", { t, a, z, g, px, py } = u;
+  const modo = MEZCLA_CAPA[q.mezcla] ?? "source-over", { t, a, z, g, px, py, b } = u;
   if (h.video) { const o = h.paso ??= new OffscreenCanvas(h.m.o.width, h.m.o.height); recorta(fotos[q.id].b, h, o); con(() => { if (q.sombra) sombrea(); pega1(o, h.m.k, u, modo); }); return; }
   if (t >= h.dura) { // ya no se mueve: se dibuja una vez y se pega
     const o = h.hecho ??= h.quieto(); pega1(o.o, o.k, u, modo); if (!h.brilla) return;
@@ -164,10 +168,10 @@ function dibuja(q, h, u) {
     x.setTransform(1, 0, 0, 1, 0, 0); x.globalCompositeOperation = "copy"; x.drawImage(o.o, (s.width - W1) / 2, (s.height - H1) / 2); x.globalCompositeOperation = "source-in"; x.translate((s.width - W1) / 2, (s.height - H1) / 2); x.fillStyle = l; x.fillRect(-s.width, -s.height, s.width * 3, s.height * 3); pega1(s, o.k, u, "lighter"); return;
   }
   const suelto = f => { c.translate(px, py); c.rotate(g); c.scale(z, z); f(); };
-  if (a > .998 && modo === "source-over" && !(q.sombra && !h.texto)) return con(() => suelto(() => h.vivo(t)));
+  if (a > .998 && !(b > .2) && modo === "source-over" && !(q.sombra && !h.texto)) return con(() => suelto(() => h.vivo(t)));
   const m = 90 * z, d = Math.hypot(h.w, h.h) * z + 2 * m, an = Math.min(d, h.w * z * Math.abs(Math.cos(g)) + h.h * z * Math.abs(Math.sin(g)) + 2 * m), al = Math.min(d, h.h * z * Math.abs(Math.cos(g)) + h.w * z * Math.abs(Math.sin(g)) + 2 * m); // con transparencia o mezcla: entero en su lienzo y luego se pega
   const o = lienzoDe(Math.min(an * escala, 2200), Math.min(al * escala, 3000)), prev = c; c = o.getContext("2d"); c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, o.width, o.height); c.setTransform(escala, 0, 0, escala, o.width / 2 - px * escala, o.height / 2 - py * escala); con(() => suelto(() => h.vivo(t))); c = prev;
-  con(() => { c.globalAlpha *= a; c.globalCompositeOperation = modo; if (q.sombra && !h.texto) { c.shadowColor = "rgba(0,0,0,.45)"; c.shadowBlur = 24 * escala; c.shadowOffsetY = 10 * escala; } c.setTransform(1, 0, 0, 1, 0, 0); c.drawImage(o, px * escala - o.width / 2, py * escala - o.height / 2); });
+  con(() => { nubla(b); c.globalAlpha *= a; c.globalCompositeOperation = modo; if (q.sombra && !h.texto) { c.shadowColor = "rgba(0,0,0,.45)"; c.shadowBlur = 24 * escala; c.shadowOffsetY = 10 * escala; } c.setTransform(1, 0, 0, 1, 0, 0); c.drawImage(o, px * escala - o.width / 2, py * escala - o.height / 2); });
 }
 return [haz, dibuja];
 })();

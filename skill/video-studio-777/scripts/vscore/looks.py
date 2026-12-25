@@ -12,11 +12,15 @@ BACKGROUNDS = {
     "rayos": ("Rayos de luz", "Haces suaves que giran detrás del texto"),
     "degradado": ("Degradado vivo", "Los colores del tema se mezclan lentamente"),
     "papel": ("Papel", "Claro y con textura; el texto pasa a oscuro"),
+    "crema": ("Papel crema", "El color claro del tema, con la mota fina del papel de imprenta"),
+    "carbon": ("Papel carbón", "El color oscuro del tema, con la misma mota"),
+    "acento": ("Papel de acento", "Todo del color de acento. Para una sola escena que tenga que gritar"),
     "liso": ("Liso", "Solo el color de fondo del tema"),
     "foto": ("Tu foto", "Una foto importada, desenfocada y oscurecida, con movimiento lento"),
 }
 FX = {
     "glitch": ("Glitch", "Cortes digitales a ráfagas cortas"),
+    "trama": ("Trama de imprenta", "Blanco y negro hecho de puntos, como una foto de periódico"),
     "vhs": ("Cinta VHS", "Líneas, temblor y colores de vídeo antiguo"),
     "lluvia": ("Lluvia delante", "Gotas finas por delante de la escena"),
     "chispas": ("Chispas", "Ascuas que suben desde abajo"),
@@ -38,7 +42,18 @@ TRANSITIONS = {
     "giro": ("Giro", "Un latigazo que gira la cámara"),
     "persiana": ("Persiana", "La nueva aparece por lamas"),
     "disolver": ("Disolver", "Fundido suave de una a otra"),
+    "rasgado": ("Papel rasgado", "La escena se rompe como una hoja y deja ver la siguiente"),
+    "corte": ("Corte", "Cambia de golpe, sin adornos. El que mejor sigue a la voz"),
+    "empuje": ("Empuje", "La nueva sube y empuja a la anterior, con un arrastre corto"),
     "fogonazo": ("Fogonazo", "Un destello blanco tapa el corte"),
+}
+# Tema y fondo que se ponen juntos. id: (nombre, descripción, tema, fondo)
+PALETTES = {
+    "gotham": ("Gotham", "Papel negro, letra hueso y el amarillo del murciélago", {"fondo": "#0E1015", "a": "#EFE9DA", "b": "#5C6B8A", "clave": "#F5C518"}, "carbon"),
+    "editorial": ("Rojo, crema y negro", "Papel crema, tinta negra y un solo rojo", {"fondo": "#F3EBDD", "a": "#161412", "b": "#8C1C22", "clave": "#D62839"}, "crema"),
+    "tinta": ("Negro, crema y rojo", "La misma, de noche: papel negro y letra crema", {"fondo": "#141210", "a": "#F3EBDD", "b": "#A8A196", "clave": "#E5383B"}, "carbon"),
+    "cobalto": ("Azul, hueso y negro", "Papel hueso, tinta negra y un azul fuerte", {"fondo": "#EFEDE6", "a": "#12151C", "b": "#5B6472", "clave": "#1F4FD8"}, "crema"),
+    "ocre": ("Ocre, vainilla y café", "Cálida y tranquila, con tinta café", {"fondo": "#F5EEDC", "a": "#1D1812", "b": "#7C6A52", "clave": "#B8560A"}, "crema"),
 }
 BEFORE = {"zoom": 0.28, "barrido": 0.28, "giro": 0.22, "fogonazo": 0.12}  # segundos que la transición empieza antes del corte
 BEAT = {"pulso", "aberracion", "temblor"}  # siguen el ritmo de la música
@@ -78,6 +93,7 @@ def check_fx(v, where="efectos"):
 
 
 def photos(m, project):
-    """Fotos usadas como fondo: {medio: (archivo, sha256)}."""
+    """Fotos usadas como fondo o dentro de una escena: {medio: (archivo, sha256)}."""
     used = {b["medio"] for b in [m.get("fondo"), *(e.get("fondo") for e in m["escenas"])] if b and b["tipo"] == "foto"}
+    used |= {e["medio"] for e in m["escenas"] if e.get("medio")}
     return {mid: (project.check_original(mid), project.media(mid)["sha256"]) for mid in sorted(used)}

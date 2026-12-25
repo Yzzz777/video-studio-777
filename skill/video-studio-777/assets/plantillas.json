@@ -1,5 +1,161 @@
 [
  {
+  "id": "reel-gotham",
+  "nombre": "Reel Gotham",
+  "descripcion": "Frases que entran al ritmo, negro y amarillo",
+  "uso": "contenido",
+  "momento": 1.6,
+  "motion": {
+   "tema": {
+    "fondo": "#0E1015",
+    "a": "#EFE9DA",
+    "b": "#5C6B8A",
+    "clave": "#F5C518"
+   },
+   "fondo": {
+    "tipo": "carbon",
+    "intensidad": 0.6
+   },
+   "musica": {
+    "bpm": 120,
+    "arranca": 1
+   },
+   "escenas": [
+    {
+     "tipo": "titular",
+     "dur": 2,
+     "sobre": "Todo el mundo",
+     "texto": "tiene una idea\n**en la cabeza**",
+     "figura": "murcielago"
+    },
+    {
+     "tipo": "fantasma",
+     "dur": 2,
+     "palabra": "NADIE",
+     "texto": "casi nadie **la termina**",
+     "transicion": "corte"
+    },
+    {
+     "tipo": "titular",
+     "dur": 2,
+     "texto": "Tu primer paso cabe en **una frase**",
+     "alinea": "der",
+     "figura": "arcos",
+     "fondo": {
+      "tipo": "crema",
+      "intensidad": 0.6
+     },
+     "transicion": "empuje"
+    },
+    {
+     "tipo": "partida",
+     "dur": 2.5,
+     "texto": "Esperar el momento",
+     "otro": "Empezar **esta noche**",
+     "transicion": "corte"
+    },
+    {
+     "tipo": "ficha",
+     "dur": 3.5,
+     "texto": "El plan **de hoy**",
+     "items": [
+      "Escríbela|5 min",
+      "Grábala|10 min",
+      "Publícala|1 min"
+     ],
+     "fondo": {
+      "tipo": "crema",
+      "intensidad": 0.6
+     },
+     "transicion": "empuje"
+    },
+    {
+     "tipo": "titular",
+     "dur": 2.5,
+     "texto": "Te toca **a ti**",
+     "letra": "condensada",
+     "alinea": "centro",
+     "fondo": {
+      "tipo": "acento",
+      "intensidad": 0.6
+     },
+     "transicion": "rasgado"
+    }
+   ]
+  }
+ },
+ {
+  "id": "pagina-roja",
+  "nombre": "Página roja",
+  "descripcion": "Como una revista: crema, tinta y un rojo",
+  "uso": "negocio",
+  "momento": 1.6,
+  "motion": {
+   "tema": {
+    "fondo": "#F3EBDD",
+    "a": "#161412",
+    "b": "#8C1C22",
+    "clave": "#D62839"
+   },
+   "fondo": {
+    "tipo": "crema",
+    "intensidad": 0.6
+   },
+   "musica": {
+    "bpm": 100,
+    "arranca": 1
+   },
+   "escenas": [
+    {
+     "tipo": "titular",
+     "dur": 2.5,
+     "sobre": "Número uno",
+     "texto": "Lo que hacemos **bien**",
+     "pie": "tu marca",
+     "figura": "circulo"
+    },
+    {
+     "tipo": "ficha",
+     "dur": 3.5,
+     "texto": "En **tres** líneas",
+     "items": [
+      "Lo primero|01",
+      "Lo segundo|02",
+      "Lo tercero|03"
+     ],
+     "transicion": "empuje"
+    },
+    {
+     "tipo": "fantasma",
+     "dur": 2.5,
+     "palabra": "CLARO",
+     "texto": "sin letra pequeña **ni vueltas**",
+     "fondo": {
+      "tipo": "carbon",
+      "intensidad": 0.6
+     },
+     "transicion": "corte"
+    },
+    {
+     "tipo": "partida",
+     "dur": 2.5,
+     "texto": "Antes, a ratos",
+     "otro": "Ahora, **siempre**",
+     "transicion": "corte"
+    },
+    {
+     "tipo": "titular",
+     "dur": 2.5,
+     "sobre": "Nos vemos en",
+     "texto": "**tuweb.example**",
+     "alinea": "centro",
+     "figura": "marco",
+     "transicion": "empuje"
+    }
+   ]
+  }
+ },
+ {
   "id": "presenta",
   "nombre": "Presenta tu proyecto",
   "descripcion": "De un problema a tu solución",

@@ -16,6 +16,8 @@ pub const VERDE: Color32 = Color32::from_rgb(74, 214, 150);
 pub const ORO: Color32 = Color32::from_rgb(255, 169, 77);
 
 pub fn fuerte(t: f32) -> FontId { FontId::new(t, FontFamily::Name("fuerte".into())) }
+/// La letra de una capa de texto, lo más parecida posible a la que pondrá el motor.
+pub fn letra(n: &str, t: f32) -> FontId { match n { "serif" | "cursiva" | "condensada" => FontId::new(t, FontFamily::Name(n.into())), "mono" => FontId::monospace(t), "fina" => normal(t), _ => fuerte(t) } }
 pub fn normal(t: f32) -> FontId { FontId::proportional(t) }
 pub fn rt(s: impl Into<String>, t: f32, c: Color32) -> RichText { RichText::new(s).size(t).color(c) }
 pub fn rf(s: impl Into<String>, t: f32, c: Color32) -> RichText { RichText::new(s).font(fuerte(t)).color(c) }
@@ -27,7 +29,7 @@ pub fn estilo(ctx: &Context) {
     for (n, archivo) in crate::sistema::letras() {
         if let Some(b) = archivo {
             f.font_data.insert(n.into(), Arc::new(FontData::from_owned(b)));
-            match n { "neg" => neg.push(n.to_owned()), "mono" | "ico" => {} , _ => fam.push(n.to_owned()) }
+            match n { "neg" => neg.push(n.to_owned()), "mono" | "ico" | "serif" | "cursiva" | "condensada" => {} , _ => fam.push(n.to_owned()) }
         }
     }
     fam.extend(f.families.get(&FontFamily::Proportional).cloned().unwrap_or_default()); // en Linux, las que trae egui
@@ -35,6 +37,7 @@ pub fn estilo(ctx: &Context) {
     f.families.insert(FontFamily::Name("fuerte".into()), neg);
     if f.font_data.contains_key("mono") { f.families.insert(FontFamily::Monospace, vec!["mono".into(), "ui".into()]); }
     f.families.insert(FontFamily::Name("iconos".into()), if f.font_data.contains_key("ico") { vec!["ico".into()] } else { fam.clone() });
+    for n in ["serif", "cursiva", "condensada"] { let mut l = if f.font_data.contains_key(n) { vec![n.to_owned()] } else { vec![] }; l.extend(fam.iter().cloned()); f.families.insert(FontFamily::Name(n.into()), l); }
     f.families.insert(FontFamily::Proportional, fam);
     ctx.set_fonts(f);
     ctx.set_theme(Theme::Dark);
@@ -75,6 +78,17 @@ pub fn boton(ui: &mut Ui, s: &str, t: Tono) -> Response {
     };
     ui.add(b).on_hover_cursor(CursorIcon::PointingHand)
 }
+
+/// Mando con pasos. Un valor animado cae entre dos pasos: se enseña redondeado y solo cuenta como cambio si lo mueve la persona.
+pub fn mando(ui: &mut Ui, v: f64, de: std::ops::RangeInclusive<f64>, paso: f64, unidad: &str, nombre: &str) -> Option<f64> {
+    let antes = ((v / paso).round() * paso).clamp(*de.start(), *de.end());
+    let mut x = antes;
+    ui.add(Slider::new(&mut x, de).step_by(paso).suffix(unidad).text(nombre));
+    ((x - antes).abs() > paso * 0.01).then_some(x)
+}
+
+/// Lo mismo sobre una variable; dice si la persona lo ha movido.
+pub fn mueve(ui: &mut Ui, v: &mut f64, de: std::ops::RangeInclusive<f64>, paso: f64, unidad: &str, nombre: &str) -> bool { if let Some(x) = mando(ui, *v, de, paso, unidad, nombre) { *v = x; true } else { false } }
 
 pub fn pestana(ui: &mut Ui, s: &str, on: bool) -> bool {
     let g = ui.painter().layout_no_wrap(s.into(), if on { fuerte(13.5) } else { normal(13.5) }, if on { TEXTO } else { SUAVE });

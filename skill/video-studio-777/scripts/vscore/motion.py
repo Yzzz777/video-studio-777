@@ -14,24 +14,28 @@ import time
 import wave
 from pathlib import Path
 
-from . import VERSION, VSError, hw, layers, looks, subs, voices
+from . import VERSION, VSError, elements, hw, layers, looks, media, subs, voices
 from . import sounds as audio
-from .project import fingerprint, sha256
+from .project import fingerprint, read_json, sha256, write_json
 from .scenes3d import EFFECTS3D, SCENES3D
+from .editorial import EFFECTS_ED, SCENES_ED, cues
 
 ASSETS = Path(__file__).resolve().parents[2] / "assets" / "motion"
 ICONS = {"enlace", "voz", "evento", "escudo", "idioma", "lupa", "aviso", "corazon"}
 THEME = {"fondo": "#06050E", "a": "#8B5CF6", "b": "#22D3EE", "clave": "#FFC93C"}
 RESOURCES = {"avatar": {".png", ".jpg", ".jpeg", ".webp"}, "fuente": {".woff2", ".ttf", ".otf"},
-             "fuente_mono": {".woff2", ".ttf", ".otf"}}
+             **{k: {".woff2", ".ttf", ".otf"} for k in ("fuente_mono", "fuente_serif", "fuente_condensada")}}
+FONTS = {"fuente": "VS", "fuente_mono": "VSMono", "fuente_serif": "VSSerif", "fuente_condensada": "VSCondensada"}
 CHUNK_SECONDS = 4
 # Formatos de los vídeos animados: (nombre, para qué). Las medidas están en plan.PRESETS.
 FORMATS = {
     "vertical1080p30": ("Vertical 9:16", "TikTok, Reels, Shorts e historias"), "vertical720p30": ("Vertical 9:16 ligero", "Lo mismo, más rápido de exportar"),
     "1080p30": ("Horizontal 16:9", "YouTube, web y pantallas"), "720p30": ("Horizontal 16:9 ligero", "Lo mismo, más rápido de exportar"),
     "cuadrado1080p30": ("Cuadrado 1:1", "Publicaciones de Instagram y Facebook"), "retrato1080p30": ("Retrato 4:5", "Publicaciones de Instagram a toda la altura"),
+    "vertical1080p60": ("Vertical 9:16 a 60 fps", "El movimiento más fluido; tarda el doble en exportar"), "vertical720p60": ("Vertical 9:16 ligero a 60 fps", "Fluido y más rápido de exportar"),
+    "1080p60": ("Horizontal 16:9 a 60 fps", "YouTube a 60 fotogramas; tarda el doble en exportar"),
 }
-SCRIPTS = ("motor.js", "fondos.js", "efectos.js", "tresd.js", "elementos.js", "estilos_musica.js", "musica.js", "salida.js")
+SCRIPTS = ("motor.js", "fondos.js", "efectos.js", "tresd.js", "elementos.js", "editorial.js", "estilos_musica.js", "musica.js", "salida.js")
 
 T = lambda n: ("texto", n)  # noqa: E731
 N = lambda a, b: ("numero", a, b)  # noqa: E731
@@ -85,8 +89,8 @@ EFFECTS = {
     "frase": [("estelas en órbita", 0, 0)],
     "cierre": [("átomo animado", 0, 0), ("corona de rayos", 0, 0), ("fundido a negro", -0.5, 0)],
 }
-SCENES |= SCENES3D
-EFFECTS |= EFFECTS3D
+SCENES |= SCENES3D | SCENES_ED
+EFFECTS |= EFFECTS3D | EFFECTS_ED
 TRANSITIONS = tuple(looks.TRANSITIONS)
 COMMON = {"tipo", "dur", "destello", "transicion", "locucion", "fondo", "efectos"}
 CALM = ("frase", "aro", "cita")  # aquí la música descansa; igual que en musica.js
@@ -122,7 +126,7 @@ def tracks(plan):
         starts.append(t)
         t = end
     out["efectos"].sort(key=lambda x: x["ini"])
-    out["capas"] = [{"id": c["id"], "tipo": c["tipo"], "ini": c["ini"], "fin": clip(min(c["fin"], t)), "nombre": c.get("texto", "").replace("**", "") or c.get("medio") or audio.sound(c["sonido"])["nombre"]}
+    out["capas"] = [{"id": c["id"], "tipo": c["tipo"], "ini": c["ini"], "fin": clip(min(c["fin"], t)), "nombre": audio.sound(c["sonido"])["nombre"] if c.get("sonido") else elements.title(c)}
                     for c in m.get("capas", []) if c["ini"] < t]
     k = min(m["musica"]["arranca"], len(starts) - 1)
     marks = [(0.0, "intro")] if k else []
@@ -143,6 +147,9 @@ def _value(v, rule, where):
     elif kind == "numero":
         if isinstance(v, bool) or not isinstance(v, (int, float)) or not rule[1] <= v <= rule[2]:
             raise VSError(f"{where}: número entre {rule[1]} y {rule[2]}")
+    elif kind == "medio":
+        if not isinstance(v, str) or not re.fullmatch(r"m[0-9]+", v):
+            raise VSError(f"{where}: la foto, por ejemplo m2")
     elif kind == "opcion":
         if v not in rule[1:]:
             raise VSError(f"{where}: usa {' o '.join(rule[1:])}")
@@ -225,6 +232,11 @@ def check_scene(e, w="escena", project=None):
     for f, (rule, need) in spec.items():
         if f in e:
             _value(e[f], rule, f"{w}.{f}")
+            if rule[0] == "medio":
+                if project is None:
+                    raise VSError(f"{w}.{f}: hace falta un proyecto con fotos importadas")
+                if media.kind_of(project.media(e[f])) != "imagen":
+                    raise VSError(f"{w}.{f}: {e[f]} no es una foto")
         elif need:
             raise VSError(f"{w}.{f}: falta")
     return e
@@ -532,8 +544,15 @@ def page(m, size, words, project, cache, **more):
         if k == "avatar":
             images[k] = f"recurso/{k}"
         else:
-            fonts["VS" if k == "fuente" else "VSMono"] = f"recurso/{k}"
+            fonts[FONTS[k]] = f"recurso/{k}"
     guion = {k: m[k] for k in ("tema", "musica", "escenas")}
+    words = words or subs.heard(m, project)
+    guion["escenas"] = [{**e, "tiempos": at} if e["tipo"] in SCENES_ED and (at := cues(e["texto"], words, t, t + e["dur"])) else e for e, t in zip(m["escenas"], voices.starts(m["escenas"]))] if words else m["escenas"]
+    with contextlib.suppress(OSError, AttributeError, VSError):  # la línea de tiempo de la aplicación enseña cada palabra en su sitio
+        f = project.root / "vivo" / "palabras.json"
+        said = [[round(a, 3), round(b, 3), w] for a, b, w in words]
+        if f.parent.is_dir() and (read_json(f) if f.is_file() else []) != said:
+            write_json(f, said)
     if words and m.get("subtitulos"):
         style = m["subtitulos"]
         # El cierre ya lleva nombre, enlace y firma en pantalla: repetirlo debajo los taparía.
@@ -561,7 +580,8 @@ def frame_key(m, guion, a, b):
     return [m["tema"], {k: v["sha256"] for k, v in m["recursos"].items()}, look,
             [{k: v for k, v in st.items() if k != "grupos"}, [g for g in st["grupos"] if g["a"] < b and g["b"] > a]] if st else None,
             [{k: v for k, v in c.items() if k not in ("id", "medio")} for c in guion.get("capas", []) if c["ini"] < b and c["fin"] > a], guion.get("color"),
-            [[f, guion.get("fotos", {}).get(f.get("medio"))] if f else None for f in back], beat]
+            [[f, guion.get("fotos", {}).get(f.get("medio"))] if f else None for f in back], beat,
+            [[guion.get("fotos", {}).get(es[i].get("medio")), guion["escenas"][i].get("tiempos") if "escenas" in guion else None] for i in near]]
 
 
 def drawing():
@@ -652,6 +672,7 @@ def stills(plan, project, times, outs, cache, short=540, with_layers=True):
         words = voices.narration(m, cache, strict=False)["palabras"]
     except VSError:  # sin voz instalada todavía: se ve la escena sin subtítulos
         words = []
+    words = words or subs.heard(plan["motion"], project)  # aunque se dibuje sin las capas, lo que dicen marca cuándo entra cada palabra
     from .plan import PRESETS
     w, h, _ = PRESETS[plan["preset"]]
     size = (round(w * short / min(w, h) / 2) * 2, round(h * short / min(w, h) / 2) * 2)

@@ -9,7 +9,8 @@ from pathlib import Path
 sys.dont_write_bytecode = True
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import logo  # noqa: E402
-from vscore import control, hw, media, motion  # noqa: E402
+from vscore import control, hw, looks, media, motion  # noqa: E402
+from vscore.editorial import SCENES_ED  # noqa: E402
 from vscore import plan as plans  # noqa: E402
 from vscore.project import Project  # noqa: E402
 
@@ -17,8 +18,9 @@ OUT = Path(__file__).resolve().parents[1] / "assets" / "muestras"
 FILTERS = [(0, 0, 0, 0), (-.1, .35, -.45, -.25), (-.03, .22, -.1, .18), (.04, .15, .45, 0), (.04, .05, .1, .5), (0, .08, 0, -.5), (0, .2, -1, 0), (.08, -.25, -.12, .1), (.05, -.12, -.3, .35), (-.04, .3, .6, -.12)]
 WORDS = {"texto": "Tu idea\n**aquí.**", "sub": "Con volumen", "nombre": "Marca", "centro": "30", "unidad": "minutos", "comando": "/buscar algo", "boton": "Me gusta", "url": "https://ejemplo.example",
          "destino": "otro.example", "aviso": "¡Ojo!", "sala": "Mi sala", "canal": "general", "usuario": "Tú", "pregunta": "¿Cómo va?", "bot": "Bot", "autor": "Alguien", "antes": "Antes", "despues": "Después",
-         "enlace": "tuweb.example", "firma": "Tu firma", "credito": "Creado por", "codigo": "listo --ya", "precio": "120"}
-SHORT = {"particulas": {"texto": "Hola"}, "aro": {"texto": "**Ya.**"}, "texto3d": {"texto": "HOLA"}, "numero": {"hasta": 108}, "carta": {"nombre": "Dragón"}, "mundo": {"texto": "MI MUNDO"}, "bloques": {"texto": "A jugar"}, "cuenta": {"texto": "¡Ya!"}}
+         "enlace": "tuweb.example", "firma": "Tu firma", "credito": "Creado por", "codigo": "listo --ya", "precio": "120", "sobre": "Una idea", "otro": "Mejor **así**", "etiqueta": "Plano 1"}
+SHORT = {"particulas": {"texto": "Hola"}, "aro": {"texto": "**Ya.**"}, "texto3d": {"texto": "HOLA"}, "numero": {"hasta": 108}, "carta": {"nombre": "Dragón"}, "mundo": {"texto": "MI MUNDO"}, "bloques": {"texto": "A jugar"}, "cuenta": {"texto": "¡Ya!"},
+         "titular": {"texto": "Tu frase\n**manda**", "figura": "murcielago"}, "recorte": {"texto": "Con tu **foto**"}, "fantasma": {"palabra": "777", "texto": "detrás, **enorme**"}, "ficha": {"texto": "Tus **datos**", "items": ["Uno|1", "Dos|2", "Tres|3"]}, "partida": {"texto": "Antes así", "otro": "Ahora **así**"}}
 
 
 def value(rule, key):
@@ -29,6 +31,8 @@ def value(rule, key):
         return max(rule[1], min(rule[2], 5 if key != "tam" else 170))
     if kind == "opcion":
         return rule[1]
+    if kind == "medio":
+        return "m1"
     if kind == "lista":
         return [x[: rule[3]] for x in ["Uno", "Dos", "Tres", "Cuatro", "Cinco", "Seis"][: max(rule[1], min(3, rule[2]))]]
     if kind == "datos":
@@ -70,8 +74,9 @@ def cut(ids, group, dark, light, w=540, h=960):
 def main():
     OUT.mkdir(parents=True, exist_ok=True)
     info, phrase = control.info(), {"tipo": "frase", "dur": 3, "texto": "Tu idea\n**aquí.**"}
-    jobs = [("escenas-" + k, {"escenas": [scene(k)]}, 3.1 if k != "bandas" else .5) for k in motion.SCENES]
-    jobs += [("fondos-" + f["id"], {"escenas": [{"tipo": "lienzo", "dur": 3}], "fondo": {"tipo": f["id"]}}, 1.7) for f in info.get("fondos", []) if f["id"] != "foto"]
+    look = lambda k: {"tema": looks.PALETTES["gotham"][2], "fondo": {"tipo": "crema" if k in ("recorte", "ficha") else "carbon"}} if k in SCENES_ED else {}  # noqa: E731
+    jobs = [("escenas-" + k, {"escenas": [scene(k)], **look(k)}, 3.1 if k != "bandas" else .5) for k in motion.SCENES]
+    jobs += [("fondos-" + f["id"], {"escenas": [{"tipo": "lienzo", "dur": 3}], "fondo": {"tipo": f["id"]}, **({"tema": looks.PALETTES["editorial"][2]} if f["id"] in ("crema", "carbon", "acento") else {})}, 1.7) for f in info.get("fondos", []) if f["id"] != "foto"]
     jobs += [("efectos-" + f["id"], {"escenas": [{**phrase, "efectos": [f["id"]]}]}, 1.6) for f in info.get("efectos", [])]
     jobs += [("transiciones-" + f["id"], {"escenas": [scene("logo", 2), {**scene("numero", 3), "transicion": f["id"]}]}, 2.17) for f in info.get("transiciones", [])]
     jobs += [(f"filtros-{i}", {"escenas": [scene("orbita")], "color": dict(zip(("brillo", "contraste", "saturacion", "temperatura"), v))}, 3) for i, v in enumerate(FILTERS)]
@@ -80,6 +85,9 @@ def main():
     bad = []
     with tempfile.TemporaryDirectory(prefix="vs777-muestras-") as d:
         p, tmp = Project.create(Path(d) / "p"), Path(d) / "x.jpg"
+        night = Path(d) / "noche.jpg"  # una foto propia para las escenas que la piden
+        motion.stills(plans.validate({"motion": {"musica": {"arranca": 0}, "escenas": [{"tipo": "bloques", "dur": 4, "texto": " .", "accion": "saluda", "escenario": "ciudad", "personajes": ["."]}]}}, p), p, [2], [night], p.root / "cache", 720)
+        p.import_media(str(night))
         for name, m, t in jobs:
             if only and not any(name.startswith(o) for o in only):
                 continue

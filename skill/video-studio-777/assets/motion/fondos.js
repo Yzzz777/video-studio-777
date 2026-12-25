@@ -3,7 +3,10 @@
 const fondoDe = k => guion.escenas[k].fondo ?? guion.fondo ?? { tipo: "aurora", intensidad: .6 };
 const luz = hex => [1, 3, 5].reduce((s, i, n) => s + parseInt(hex.slice(i, i + 2), 16) / 255 * [.3, .59, .11][n], 0);
 const mezcla = (a, b, x) => "#" + [1, 3, 5].map(i => Math.round(mez(parseInt(a.slice(i, i + 2), 16), parseInt(b.slice(i, i + 2), 16), lim(x))).toString(16).padStart(2, "0")).join("");
-const esClaro = f => f.tipo === "papel" || (["aurora", "liso"].includes(f.tipo) && luz(tema.fondo) > .55);
+/* Los tres papeles editoriales salen del tema: su color claro, su color oscuro y su acento. */
+const PLIEGOS = new Set(["crema", "carbon", "acento"]);
+const clara = () => [tema.fondo, tema.a, tema.b].find(x => luz(x) > .72) ?? "#F3EBDD", oscura = () => [tema.a, tema.fondo, tema.b].find(x => luz(x) < .2) ?? "#161412";
+const esClaro = f => f.tipo === "papel" || f.tipo === "crema" || (f.tipo === "acento" && luz(tema.clave) > .55) || (["aurora", "liso"].includes(f.tipo) && luz(tema.fondo) > .55);
 const fondoFoto = {}; // foto ya reducida y desenfocada, por medio
 /** Pega algo fijo con transparencia: hasta 1 tal cual; por encima, dos veces. */
 function pegaLuz(a, ...x) { if (a <= .01) return; con(() => { c.globalAlpha = lim(a); pega(...x); if (a > 1.02) { c.globalAlpha = lim(a - 1); pega(...x); } }); }
@@ -108,6 +111,9 @@ const FONDO = {
       c.lineCap = "round"; for (let i = 0; i < 2600; i++) { const x = azar(i + 3) * W, y = azar(i + 300) * H, an = azar(i + 700) * TAU, l = 5 + azar(i + 900) * 26; c.strokeStyle = i % 3 ? `rgba(140,112,72,${.13 * lim(f, .2, 1.5)})` : `rgba(255,255,255,${.4 * lim(f, .2, 1.5)})`; c.lineWidth = .8 + azar(i) * 1.2; c.beginPath(); c.moveTo(x, y); c.quadraticCurveTo(x + Math.cos(an) * l * .5 + 4, y + Math.sin(an) * l * .5 - 4, x + Math.cos(an) * l, y + Math.sin(an) * l); c.stroke(); } }, 0, 0);
     con(() => { c.globalAlpha = .5; pega("sombraP", 1500, 1500, () => brillo(750, 750, 750, "#B79A6A", .3), 200 + Math.sin(T * .3) * 160 - 750, H * 1700 / 1920 + Math.cos(T * .23) * 120 - 750); pega("sombraA", 1500, 1500, () => brillo(750, 750, 750, tema.a, .16), W * 950 / 1080 + Math.cos(T * .26) * 120 - 750, 260 + Math.sin(T * .21) * 120 - 750); });
   },
+  crema(T, f) { pliego("crema", clara(), "#5B4630", "#FFFFFF", f); },
+  carbon(T, f) { pliego("carbon", oscura(), "#000000", "#FFFFFF", f); },
+  acento(T, f) { pliego("acento", tema.clave, "#000000", "#FFFFFF", f); },
   liso() { c.fillStyle = tema.fondo; c.fillRect(0, 0, W, H); },
   foto(T, f, k) {
     c.fillStyle = tema.fondo; c.fillRect(0, 0, W, H); const o = fondoFoto[fondoDe(k).medio]; if (!o) return;
@@ -115,6 +121,13 @@ const FONDO = {
     c.fillStyle = rgba(mezcla(tema.fondo, "#000000", .3), mez(.88, .4, f * .6)); c.fillRect(0, 0, W, H); // más intensidad: se ve más la foto
   },
 };
+/** Papel de imprenta: un color plano con mota y fibra muy finas. Se dibuja una vez. */
+function pliego(n, color, sombra, luzca, f) {
+  pega(n, W, H, () => { c.fillStyle = color; c.fillRect(0, 0, W, H); const k = lim(f, .1, 1.6);
+    for (let i = 0; i < 12; i++) brillo(azar(i + 21) * W, azar(i + 81) * H, 380 + azar(i + 5) * 420, i % 2 ? sombra : luzca, .05 * k);
+    for (let i = 0; i < 5200; i++) { const s = .8 + azar(i + 900) * 1.7; c.fillStyle = rgba(i % 2 ? sombra : luzca, (.05 + azar(i + 40) * .13) * k); c.fillRect(azar(i + 7) * W, azar(i + 507) * H, s, s); }
+  }, 0, 0);
+}
 /** Reduce la foto a un tercio y la desenfoca una vez; al ampliarla no se nota y cuesta muy poco. */
 function guardaFoto(medio, b) {
   const w = Math.round(W * escala / 3), h = Math.round(H * escala / 3), k = Math.max(w / b.width, h / b.height), o = fondoFoto[medio] = new OffscreenCanvas(w, h), x = o.getContext("2d");

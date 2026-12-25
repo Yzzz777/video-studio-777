@@ -1,6 +1,6 @@
 [package]
 name = "video-studio-777"
-version = "0.5.3"
+version = "0.6.0"
 edition = "2024"
 description = "Video Studio 777, editor de vídeo local con IA"
 authors = ["! Yzzzzz"]

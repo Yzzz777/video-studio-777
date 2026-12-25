@@ -10,18 +10,24 @@ pub fn base(k: &str) -> f64 { match k { "x" | "y" => 0.5, "ancho" => 0.6, "opaci
 /// Valor de un campo en un instante de la capa, siguiendo sus fotogramas clave como el motor.
 pub fn valor(c: &V, k: &str, t: f64) -> f64 {
     let quieto = c.get(k).and_then(V::as_f64).unwrap_or(base(k));
-    let mut v: Vec<(f64, f64)> = c.l("claves").iter().filter_map(|q| Some((q.n("t"), q.get(k)?.as_f64()?))).collect();
+    let mut v: Vec<(f64, f64, Option<[f64; 4]>)> = c.l("claves").iter().filter_map(|q| Some((q.n("t"), q.get(k)?.as_f64()?, curvas::de(&q["curva"])))).collect();
     if v.is_empty() { return quieto; }
     v.sort_by(|a, b| a.0.total_cmp(&b.0));
     if t <= v[0].0 { return v[0].1; }
     for w in v.windows(2) {
         if t < w[1].0 {
             let q = (t - w[0].0) / (w[1].0 - w[0].0).max(1e-6);
-            let e = if q < 0.5 { 4.0 * q * q * q } else { 1.0 - (-2.0 * q + 2.0).powi(3) / 2.0 };
+            let e = if let Some(k) = w[0].2 { curvas::curva(q, k) } else if q < 0.5 { 4.0 * q * q * q } else { 1.0 - (-2.0 * q + 2.0).powi(3) / 2.0 };
             return w[0].1 + (w[1].1 - w[0].1) * e;
         }
     }
     v.last().unwrap().1
+}
+
+/// Un desenfoque barato para verlo mientras se edita: la misma imagen varias veces, muy clara. El de verdad lo hace el motor.
+fn nube(b: f32) -> Vec<(Vec2, f32)> {
+    if b < 0.4 { return vec![(Vec2::ZERO, 1.0)]; }
+    (0..14).map(|i| { let (g, r) = (i as f32 * 2.4, b * 1.25 * ((i as f32 + 0.5) / 14.0).sqrt()); (vec2(g.cos(), g.sin()) * r, 0.17) }).collect()
 }
 
 pub fn color(s: &str, si_no: Color32) -> Color32 {
@@ -94,7 +100,7 @@ impl Estudio {
     }
 
     fn parrafo(&self, p: &Painter, c: &V, k: f32) -> Arc<Galley> {
-        let f = fuerte((c.get("tam").and_then(V::as_f64).unwrap_or(90.0) as f32 * k).max(2.0));
+        let f = letra(c.s("letra"), (c.get("tam").and_then(V::as_f64).unwrap_or(90.0) as f32 * k).max(2.0));
         let mut j = text::LayoutJob { halign: Align::Center, ..Default::default() };
         for (i, s) in c.s("texto").split("**").enumerate() { j.append(s, 0.0, TextFormat::simple(f.clone(), if i % 2 == 1 { ORO } else { color(c.s("color"), Color32::WHITE) })); }
         j.wrap.max_width = f32::INFINITY;
@@ -129,9 +135,7 @@ impl Estudio {
                 let gal = self.parrafo(&p, c, r.width().min(r.height()) / 1080.0);
                 let medio = gal.size() / 2.0;
                 let rot = emath::Rot2::from_angle(g);
-                let mut s = TextShape::new(q.center() - rot * vec2(0.0, medio.y), gal, Color32::WHITE).with_angle(g);
-                s.opacity_factor = a;
-                p.add(s);
+                for (d, z) in nube(curvas::nublado(c, t) as f32 * r.width().min(r.height()) / 1080.0) { let mut s = TextShape::new(q.center() + d - rot * vec2(0.0, medio.y), gal.clone(), Color32::WHITE).with_angle(g); s.opacity_factor = a * z; p.add(s); }
                 continue;
             }
             let tx = match c.s("tipo") { "forma" => self.dibujo("formas", c.s("figura")), "pegatina" => self.dibujo("pegatinas", c.s("pegatina")), _ => self.textura(c.s("medio")) };
@@ -140,7 +144,7 @@ impl Estudio {
             if c.b("cubre") || c.s("forma") == "circulo" { let (pa, pb) = (s.x / s.y, q.width() / q.height()); uv = if pa > pb { Rect::from_center_size(pos2(0.5, 0.5), vec2(pb / pa, 1.0)) } else { Rect::from_center_size(pos2(0.5, 0.5), vec2(1.0, pa / pb)) }; }
             let cr = match c.s("forma") { "circulo" => (q.width() / 2.0).min(255.0) as u8, "redondeada" if !c.b("cubre") => (36.0 * r.width().min(r.height()) / 1080.0) as u8, _ => 0 };
             if c.b("sombra") && !c.b("cubre") { p.add(RectShape::filled(q.translate(vec2(0.0, 5.0)), cr, Color32::from_black_alpha((120.0 * a) as u8)).with_blur_width(16.0).with_angle(g)); }
-            p.add(RectShape::filled(q, cr, Color32::WHITE.gamma_multiply(a)).with_texture(tx.id(), uv).with_angle(g));
+            for (d, z) in nube(curvas::nublado(c, t) as f32 * r.width().min(r.height()) / 1080.0) { p.add(RectShape::filled(q.translate(d), cr, Color32::WHITE.gamma_multiply(a * z)).with_texture(tx.id(), uv).with_angle(g)); }
         }
         // selección con tiradores
         if let Some(c) = capas.iter().find(|c| Some(c.s("id")) == self.capa.as_deref()) {
@@ -223,9 +227,11 @@ impl Estudio {
                 if boton(ui, "↑", Tono::Plano).on_hover_text("Traer delante").clicked() { ac = 3; }
             });
         });
-        let entradas: Vec<String> = { let l = self.info["capas"].l("entradas"); if l.is_empty() { ["ninguna", "aparece", "sube", "zoom", "rebota", "gira", "lateral"].map(String::from).to_vec() } else { l.iter().filter_map(|x| x.as_str().map(String::from)).collect() } };
-        ScrollArea::vertical().id_salt("capa").auto_shrink(false).show(ui, |ui| {
+        let entradas: Vec<String> = { let l = self.info["capas"].l("entradas"); if l.is_empty() { ["ninguna", "aparece", "sube", "zoom", "rebota", "gira", "lateral", "medida"].map(String::from).to_vec() } else { l.iter().filter_map(|x| x.as_str().map(String::from)).collect() } };
+        if tipo != "audio" { ui.horizontal(|ui| { ui.spacing_mut().item_spacing.x = 0.0; if pestana(ui, "Ajustes", !self.capa_mov) { self.capa_mov = false; } if pestana(ui, "Movimiento", self.capa_mov) { self.capa_mov = true; } }); }
+        ScrollArea::vertical().id_salt(("capa", self.capa_mov)).auto_shrink(false).show(ui, |ui| {
             ui.set_width(ui.available_width() - 6.0);
+            if self.capa_mov && tipo != "audio" { self.movimiento_ui(ui, &mut c, t, &entradas); return; }
             if !matches!(tipo.as_str(), "texto" | "forma" | "pegatina") { let n = if c.s("sonido").is_empty() { self.medio(c.s("medio")).s("archivo").to_owned() } else { self.nombre_sonido(c.s("sonido")) }; ui.add(Label::new(rt(n, 12.5, SUAVE)).truncate()); }
             if tipo == "texto" {
                 let mut s = c.s("texto").to_owned();
@@ -240,7 +246,7 @@ impl Estudio {
                     if caja { let k = color(c.s("fondo"), PANEL2); let mut rgb = [k.r(), k.g(), k.b()]; if ui.color_edit_button_srgb(&mut rgb).changed() { c["fondo"] = json!(format!("#{:02X}{:02X}{:02X}", rgb[0], rgb[1], rgb[2])); } }
                 });
                 let mut s = c.get("tam").and_then(V::as_f64).unwrap_or(90.0);
-                if ui.add(Slider::new(&mut s, 24.0..=240.0).step_by(1.0).text("tamaño")).changed() { c["tam"] = json!(s); }
+                if mueve(ui, &mut s, 24.0..=240.0, 1.0, "", "tamaño") { c["tam"] = json!(s); }
             }
             ui.horizontal(|ui| {
                 ui.label(rt("Desde", 12.5, SUAVE));
@@ -252,22 +258,21 @@ impl Estudio {
             if matches!(tipo.as_str(), "video" | "audio") {
                 let (mut d, mut v) = (c.n("desde"), c.get("volumen").and_then(V::as_f64).unwrap_or(1.0));
                 if c.s("sonido").is_empty() { ui.horizontal(|ui| { ui.label(rt("Empieza en el original en", 12.5, SUAVE)); if ui.add(DragValue::new(&mut d).speed(0.05).range(0.0..=36000.0).suffix(" s").max_decimals(2)).changed() { c["desde"] = json!((d * 100.0).round() / 100.0); } }); }
-                if ui.add(Slider::new(&mut v, 0.0..=1.5).step_by(0.05).text("volumen")).changed() { c["volumen"] = json!((v * 100.0).round() / 100.0); }
+                if mueve(ui, &mut v, 0.0..=1.5, 0.05, "", "volumen") { c["volumen"] = json!((v * 100.0).round() / 100.0); }
                 self.efectos_sonido(ui, &mut c);
             }
             if tipo == "audio" { return; }
             self.propiedades_elemento(ui, &mut c);
             let cosa = matches!(tipo.as_str(), "forma" | "pegatina");
             if tipo != "texto" && !cosa { let mut b = c.b("cubre"); if ui.checkbox(&mut b, "Llenar toda la pantalla").changed() { c["cubre"] = json!(b); } let mut b = c.b("movimiento"); if ui.checkbox(&mut b, "Movimiento lento").changed() { c["movimiento"] = json!(b); } }
+            self.alinea_ui(ui, &mut c, t);
             if !c.b("cubre") {
                 for (k, n, a, b, m) in [("x", "horizontal", -50.0, 150.0, 100.0), ("y", "vertical", -50.0, 150.0, 100.0), ("ancho", "tamaño", 3.0, 300.0, 100.0), ("giro", "giro", -180.0, 180.0, 1.0)] {
                     if k == "ancho" && tipo == "texto" { continue; }
-                    let mut v = valor(&c, k, t) * m;
-                    if ui.add(Slider::new(&mut v, a..=b).step_by(1.0).suffix(if k == "giro" { "°" } else { " %" }).text(n)).changed() { Self::fija(&mut c, k, v / m, t); }
+                    if let Some(v) = mando(ui, valor(&c, k, t) * m, a..=b, 1.0, if k == "giro" { "°" } else { " %" }, n) { Self::fija(&mut c, k, v / m, t); }
                 }
             }
-            let mut v = valor(&c, "opacidad", t) * 100.0;
-            if ui.add(Slider::new(&mut v, 0.0..=100.0).step_by(1.0).suffix(" %").text("opacidad")).changed() { Self::fija(&mut c, "opacidad", v / 100.0, t); }
+            if let Some(v) = mando(ui, valor(&c, "opacidad", t) * 100.0, 0.0..=100.0, 1.0, " %", "opacidad") { Self::fija(&mut c, "opacidad", v / 100.0, t); }
             if tipo != "texto" && !cosa && !c.b("cubre") && c.s("mascara").is_empty() { ui.horizontal(|ui| {
                 let f = if c.s("forma").is_empty() { "libre".to_owned() } else { c.s("forma").to_owned() };
                 ui.label(rt("Forma", 12.5, SUAVE));
@@ -275,12 +280,8 @@ impl Estudio {
                 let mut s = c.b("sombra");
                 if ui.checkbox(&mut s, "sombra").changed() { c["sombra"] = json!(s); }
             }); }
-            ui.horizontal(|ui| for (k, n) in [("entrada", "Entra"), ("salida", "Sale")] {
-                let v = if c.s(k).is_empty() { "aparece".to_owned() } else { c.s(k).to_owned() };
-                ui.label(rt(n, 12.5, SUAVE));
-                ComboBox::from_id_salt(k).selected_text(v.clone()).width(84.0).show_ui(ui, |ui| for x in &entradas { if ui.selectable_label(*x == v, x).clicked() { c[k] = json!(x); } });
-            });
-            self.animacion_ui(ui, &mut c, t);
+            if let Some(v) = mando(ui, valor(&c, "desenfoque", t), 0.0..=60.0, 1.0, "", "desenfoque") { Self::fija(&mut c, "desenfoque", v, t); }
+            if tipo == "imagen" && !c.b("cubre") { if let Some(v) = mando(ui, c.n("troquel"), 0.0..=40.0, 1.0, "", "borde de pegatina") { c["troquel"] = json!(v); } }
         });
         let clave = std::mem::take(&mut self.clave_luego);
         match ac {

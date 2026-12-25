@@ -64,7 +64,7 @@ jobs:
       - name: Instalar el .rpm en Fedora
         run: docker run --rm -v "$PWD/salida:/s:ro" fedora:latest sh -c 'dnf install -y /s/*.rpm >/dev/null && video-studio-777 --motor doctor'
       - name: Pruebas del motor en Linux
-        run: cd tests && export VS777_CASA="$HOME/.local/share/video-studio-777" && PATH="/opt/video-studio-777/motor/ffmpeg:$PATH" /opt/video-studio-777/motor/python/bin/python3 -m unittest test_logica test_control test_motion test_capas
+        run: cd tests && export VS777_CASA="$HOME/.local/share/video-studio-777" && PATH="/opt/video-studio-777/motor/ffmpeg:$PATH" /opt/video-studio-777/motor/python/bin/python3 -m unittest test_logica test_control test_motion test_capas test_editorial
         env: { VS777_SKILL: "${{ github.workspace }}/skill/video-studio-777" }
       - uses: actions/upload-artifact@v4
         if: always()
@@ -73,10 +73,21 @@ jobs:
     if: startsWith(github.ref, 'refs/tags/v')
     needs: [windows, linux]
     runs-on: ubuntu-latest
+    permissions: { contents: write, id-token: write, attestations: write, artifact-metadata: write }
     steps:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
         with: { path: todo }
+      - name: Sellar el origen de cada archivo
+        uses: actions/attest@v4
+        with:
+          subject-path: |
+            todo/windows/*.exe
+            todo/windows/*.mcpb
+            todo/windows/*.skill
+            todo/linux/*.deb
+            todo/linux/*.rpm
+            todo/linux/*.AppImage
       - run: |
           cp todo/linux/SHA256SUMS todo/linux/SHA256SUMS-linux; cp todo/fotos-linux/deb.png todo/fotos-linux/captura-linux.png
           gh release create "$GITHUB_REF_NAME" --title "Video Studio 777 ${GITHUB_REF_NAME#v}" --notes-file NOTAS.md todo/windows/* todo/linux/*.deb todo/linux/*.rpm todo/linux/*.AppImage todo/linux/SHA256SUMS-linux todo/fotos-linux/captura-linux.png

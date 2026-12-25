@@ -254,8 +254,17 @@ class Mcp(Falso):
                 with self.subTest(a), self.assertRaises(VSError):
                     mcp_server.call("manejar_app", a)
 
+    def test_la_aplicacion_abre_versiones_con_todo_tipo_de_capas(self):
+        L = {"ini": 0, "fin": 2}
+        caps = [{**L, "id": "c1", "tipo": "forma", "figura": "tiza"}, {**L, "id": "c2", "tipo": "pegatina", "pegatina": "corona"}, {**L, "id": "c3", "tipo": "audio", "sonido": "golpe"}, {**L, "id": "c4", "tipo": "texto", "texto": "**Hola**"},
+                {**L, "id": "c5", "tipo": "imagen", "medio": "m1"}]
+        self.p.add_plan(plan.validate({"motion": {**LIENZO["motion"], "capas": caps}}, self.p))
+        v = control.view(self.p)
+        self.assertEqual([c["nombre"] for c in v["planes"][-1]["pistas"]["capas"]], ["Tiza", "Corona", "Golpe", "Hola", "m1"])
+
     def test_info(self):
-        self.assertEqual(control.info()["capas"], {"entradas": ["ninguna", "aparece", "sube", "zoom", "rebota", "gira", "lateral"], "formas": ["libre", "redondeada", "circulo"]})
+        i = control.info()["capas"]
+        self.assertEqual((i["entradas"], i["formas"]), (["ninguna", "aparece", "sube", "zoom", "rebota", "gira", "lateral", "medida"], ["libre", "redondeada", "circulo"]))
 
 
 def girada(src, dst):

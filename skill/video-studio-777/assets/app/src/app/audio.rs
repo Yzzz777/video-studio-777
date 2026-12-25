@@ -96,9 +96,9 @@ impl Estudio {
             }
             ui.add_space(6.0);
             let mut v = m.get("volumen").and_then(V::as_f64).unwrap_or(1.0);
-            if ui.add(Slider::new(&mut v, 0.0..=1.5).step_by(0.05).text("volumen")).changed() { let v = (v * 100.0).round() / 100.0; self.cambia(|p| p["motion"]["musica"]["volumen"] = json!(v)); }
+            if mueve(ui, &mut v, 0.0..=1.5, 0.05, "", "volumen") { let v = (v * 100.0).round() / 100.0; self.cambia(|p| p["motion"]["musica"]["volumen"] = json!(v)); }
             let mut b = m.n("bpm");
-            if ui.add(Slider::new(&mut b, 70.0..=180.0).step_by(1.0).text("ritmo (ppm)")).changed() { self.cambia(|p| p["motion"]["musica"]["bpm"] = json!(b)); }
+            if mueve(ui, &mut b, 70.0..=180.0, 1.0, "", "ritmo (ppm)") { self.cambia(|p| p["motion"]["musica"]["bpm"] = json!(b)); }
             let mut a = m.n("arranca") as usize + 1;
             if ui.add(Slider::new(&mut a, 1..=self.pist.escenas.len().max(2)).text("escena donde arranca")).changed() { self.cambia(|p| p["motion"]["musica"]["arranca"] = json!(a - 1)); }
             if v < 0.01 { ui.label(rt("Sin música: pon la tuya en la pestaña Tuyos.", 12.5, ORO)); }
@@ -128,8 +128,8 @@ impl Estudio {
         ui.add_space(4.0);
         ui.label(rf("Ajustes de sonido", 14.0, TEXTO));
         let mut v = c.get("velocidad").and_then(V::as_f64).unwrap_or(1.0);
-        if c.s("tipo") == "audio" && ui.add(Slider::new(&mut v, 0.5..=2.0).step_by(0.05).suffix("×").text("velocidad")).changed() { c["velocidad"] = json!((v * 100.0).round() / 100.0); }
-        for (k, n) in [("entra", "sube poco a poco"), ("sale", "baja poco a poco")] { let mut x = c.n(k); if ui.add(Slider::new(&mut x, 0.0..=5.0).step_by(0.1).suffix(" s").text(n)).changed() { c[k] = json!((x * 10.0).round() / 10.0); } }
+        if c.s("tipo") == "audio" && mueve(ui, &mut v, 0.5..=2.0, 0.05, "×", "velocidad") { c["velocidad"] = json!((v * 100.0).round() / 100.0); }
+        for (k, n) in [("entra", "sube poco a poco"), ("sale", "baja poco a poco")] { let mut x = c.n(k); if mueve(ui, &mut x, 0.0..=5.0, 0.1, " s", n) { c[k] = json!((x * 10.0).round() / 10.0); } }
         let l = self.info.l("efectos_audio").to_vec();
         if l.is_empty() { return; }
         ui.label(rt("Efectos, hasta tres", 12.5, SUAVE));

@@ -86,7 +86,7 @@ impl Estudio {
             "texto" => { self.elige(ui, c, "anima_texto", "Efecto", "textos_animados", "ninguna"); self.elige(ui, c, "letra", "Letra", "letras", "normal"); }
             "imagen" | "video" if !c.b("cubre") => {
                 self.elige(ui, c, "mascara", "Máscara", "mascaras", "");
-                if !c.s("mascara").is_empty() { let mut s = c.n("suave"); if ui.add(Slider::new(&mut s, 0.0..=1.0).step_by(0.05).text("borde suave")).changed() { c["suave"] = json!((s * 100.0).round() / 100.0); } } else if let Some(o) = c.as_object_mut() { o.remove("suave"); }
+                if !c.s("mascara").is_empty() { let mut s = c.n("suave"); if mueve(ui, &mut s, 0.0..=1.0, 0.05, "", "borde suave") { c["suave"] = json!((s * 100.0).round() / 100.0); } } else if let Some(o) = c.as_object_mut() { o.remove("suave"); }
             }
             _ => {}
         }

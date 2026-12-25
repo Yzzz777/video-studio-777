@@ -462,13 +462,41 @@ def preview(project, name, start=0.0, length=10.0, force=False):
             "hoja": sheet.relative_to(project.root).as_posix(), "duracion_total_plan": round(total, 2)}
 
 
-def export(project, name, encoder="auto", force=False, title=None, to=None, short=None):
-    """title: nombre del archivo. to: carpeta donde dejar una copia. short: lado corto en píxeles."""
+def export_all(project, names, **how):
+    """Varias versiones seguidas. Si una falla, se dice cuál y se sigue con las demás; un cancelar las para todas."""
+    names = list(dict.fromkeys(names))
+    if not 1 <= len(names) <= 12:
+        raise VSError("De 1 a 12 versiones cada vez.")
+    for n in names:  # antes de empezar: que estén todas aprobadas
+        if not project.is_approved(*project.load_plan(n)):
+            raise VSError(f"El plan {n} no está aprobado por el usuario. Enséñale la prueba y pídele permiso.")
+    done, bad = [], []
+    for n in names:
+        try:
+            done.append(export(project, n, **how))
+        except Cancelled:
+            raise
+        except VSError as e:
+            bad.append({"plan": n, "error": str(e)})
+    if not done:
+        raise VSError("; ".join(f"{b['plan']}: {b['error']}" for b in bad))
+    return {**done[-1], "exportados": [{k: r[k] for k in ("plan", "archivo", "tamano", "fps", "mb", "duracion", "desajuste_audio_s")} for r in done], "fallos": bad}
+
+
+def export(project, name, encoder="auto", force=False, title=None, to=None, short=None, fps=None, quality="final", mbps=None):
+    """title: nombre del archivo. to: carpeta donde dejar una copia. short: lado corto en píxeles. fps: 30 o 60. mbps: bitrate fijo en vez de calidad."""
+    if quality not in hw.QUALITY:
+        raise VSError(f"Calidad: usa {', '.join(hw.QUALITY)}")
+    if fps not in (None, 30, 60):
+        raise VSError("Fotogramas por segundo: 30 o 60.")
+    if mbps is not None and not 1 <= mbps <= 80:
+        raise VSError("Bitrate: de 1 a 80 Mbps.")
     name, raw = project.load_plan(name)
     if not project.is_approved(name, raw):
         raise VSError(f"El plan {name} no está aprobado por el usuario. Enséñale la prueba y pídele permiso.")
     plan = plans.validate(raw, project)
-    w, h, fps = plans.PRESETS[plan["preset"]]
+    w, h, own = plans.PRESETS[plan["preset"]]
+    fps = fps or own
     if to:
         to = Path(to).expanduser().resolve()
         if not to.is_dir():
@@ -477,11 +505,13 @@ def export(project, name, encoder="auto", force=False, title=None, to=None, shor
     if short and short != min(w, h):
         w, h = (round(x * short / min(w, h) / 2) * 2 for x in (w, h))
         label = re.sub(r"\d+p", f"{short}p", label)
+    if fps != own:
+        label = re.sub(r"p\d+$", f"p{fps}", label)
     folder = project.root / "salidas"
     if title:
         out = folder / (free_name(folder, file_name(title), *EXTRAS) + ".mp4")
     else:
         out = project.new_output("salidas", f"{project.data['nombre']}_{name}_{label}", ".mp4")
-    rep = render(project, plan, out, (w, h), fps, hw.pick_encoder(encoder), "final", "exportación", force, None, name, to)
+    rep = render(project, plan, out, (w, h), fps, hw.pick_encoder(encoder), f"mbps{mbps:g}" if mbps else quality, "exportación", force, None, name, to)
     write_json(out.with_suffix(".informe.json"), {**rep, "plan": name, "fecha": now()})
     return {**rep, "plan": name}

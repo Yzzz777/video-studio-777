@@ -19,7 +19,7 @@ sys.dont_write_bytecode = True
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 
-from vscore import VERSION, VSError, control, draft, elements, hw, layers, looks, motion, plan as plans, project, resources, sounds, styles, subs  # noqa: E402
+from vscore import VERSION, VSError, control, draft, elements, hw, layers, looks, motion, plan as plans, project, propose, resources, sounds, styles, subs  # noqa: E402
 
 PROTOCOLS = ("2025-06-18", "2025-03-26", "2024-11-05")
 P = {"proyecto": {"type": "string", "description": "Nombre del proyecto, tal como lo da listar_proyectos"}}
@@ -71,7 +71,7 @@ def rule(x):
     kind = x[0]
     return {"texto": lambda: f"texto, hasta {x[1]} caracteres", "numero": lambda: f"número de {x[1]} a {x[2]}", "opcion": lambda: "uno de: " + ", ".join(x[1:]),
             "datos": lambda: f"lista de {x[1]} a {x[2]} objetos {{nombre, valor}}; nombre hasta 18 caracteres, valor de 0 a 1e9",
-            "lista": lambda: f"lista de {x[1]} a {x[2]} textos, hasta {x[3]} caracteres cada uno",
+            "medio": lambda: "una foto del proyecto: m1, m2…", "lista": lambda: f"lista de {x[1]} a {x[2]} textos, hasta {x[3]} caracteres cada uno",
             "iconos": lambda: f"lista de {x[1]} a {x[2]} objetos {{icono, nombre}}; iconos: {', '.join(sorted(motion.ICONS))}"}[kind]()
 
 
@@ -173,6 +173,18 @@ def analizar_video(proyecto, medio, transcribir=True):
         cli(p, "transcribe", medio, limit=7200)
         out["frases"] = [[g["a"], g["b"], " ".join(w[2] for w in g["p"])] for g in subs.groups(subs.words_of(p, medio), 8)][:400]
     return out
+
+
+def proponer_cortes(proyecto, medio, objetivo=60):
+    p = control.named(proyecto)
+    if not (p.root / "analisis" / f"{medio}.palabras.json").is_file():
+        cli(p, "transcribe", medio, limit=7200)
+    return {**propose.make(p, medio, objetivo), "siguiente": "Enséñasela a la persona. Cuando elija, aplicar_propuesta crea una versión nueva; ninguna de las que hay cambia."}
+
+
+def aplicar_propuesta(proyecto, medio, modo="editorial", frases=None, paleta="gotham"):
+    r = propose.apply(control.named(proyecto), medio, modo, frases, palette=paleta)
+    return {**r, "siguiente": "abrir_borrador con ese plan para retocarlo, o hacer_prueba"}
 
 
 def estudiar_video(proyecto, medio):
@@ -281,8 +293,9 @@ M = {"medio": {"type": "string", "pattern": "^m[0-9]+$"}}
 CAPA = {**OBJ, "description": (
     "tipo (imagen, video, texto o audio), ini y fin en segundos del vídeo completo y, menos en texto, medio (m1, m2… de ver_borrador, de la clase que toca). "
     "x, y: centro, de 0 a 1 (0.5, 0.5 es el medio; y crece hacia abajo). ancho: parte del ancho de la pantalla, 0.6 por defecto; el alto sale solo. "
-    "giro en grados, opacidad 0-1, cubre: true llena la pantalla recortando, movimiento: true acerca despacio, forma: " + ", ".join(layers.SHAPES) + ", sombra: true. "
-    "entrada y salida: " + ", ".join(layers.MOVES) + ". claves: [{t, x, y, ancho, giro, opacidad}] para animar, con t en segundos desde ini. "
+    "En fotos, troquel 0-40 pone un borde blanco de pegatina que sigue la silueta. giro en grados, opacidad 0-1, desenfoque 0-60, cubre: true llena la pantalla recortando, movimiento: true acerca despacio, forma: " + ", ".join(layers.SHAPES) + ", sombra: true. "
+    "entrada y salida: " + ", ".join(layers.MOVES) + ". Con medida, entra_con o sale_con {dur, desenfoque 0-60, sube, lado, escala, curva}. claves: [{t, x, y, ancho, giro, opacidad, desenfoque, curva}] para animar, con t en segundos desde ini; "
+    "la curva manda desde esa clave hasta la siguiente y es [x1, y1, x2, y2] de los dos tiradores o un nombre: " + ", ".join(layers.CURVES) + ". "
     "texto: texto (con ** en dorado y \\n), tam 24-240, color y fondo #RRGGBB. video y audio: desde (segundo del original), volumen 0-1.5, entra y sale (segundos de fundido) y efectos_audio. audio: en vez de medio puede llevar sonido, un id de listar_sonidos; y velocidad 0.5-2. video: velocidad 0.25-4 y alreves (sin sonido).")}
 TOOLS = dict([
     tool(listar_proyectos, "Lista los proyectos de vídeo."),
@@ -308,7 +321,7 @@ TOOLS = dict([
          P | C | {"cambios": CAPA} | A, ro=False),
     tool(quitar_capa, "Quita una capa del borrador. El medio sigue importado.", P | C | A, ro=False),
     look(listar_sonidos, "Biblioteca de efectos de sonido, efectos para cualquier audio y estilos de música.", P, []),
-    tool(ajustes_del_video, "Cambia formato (un id de tipos_de_escena), tema {fondo, a, b, clave}, fondo de todo el vídeo {tipo, intensidad, medio}, musica {estilo, bpm, arranca, volumen de 0 a 1.5}, voz {id, hablante, velocidad, volumen, efectos_audio}, subtitulos {estilo, palabras, tam, posicion}, "
+    tool(ajustes_del_video, "Cambia formato (un id de tipos_de_escena), paleta (tema y fondo a la vez: " + "; ".join(f"{k} ({v[1]})" for k, v in looks.PALETTES.items()) + "), tema {fondo, a, b, clave}, fondo de todo el vídeo {tipo, intensidad, medio}, musica {estilo, bpm, arranca, volumen de 0 a 1.5}, voz {id, hablante, velocidad, volumen, efectos_audio}, subtitulos {estilo, palabras, tam, posicion}, "
          "color {brillo, contraste, saturacion, temperatura, de -1 a 1; sombras, medios y luces, cada uno {color, fuerza de 0 a 1}; vineta, grano y nitidez de 0 a 1; null lo quita} o notas.", P | {"cambios": OBJ} | A, ro=False),
     look(ajustar_a_la_voz, "Graba las locuciones del borrador y alarga las escenas donde no quepan.", P, ro=False),
     look(ver_fotogramas, "Dibuja de 1 a 4 momentos del vídeo y te los enseña. Úsalo para comprobar cómo queda.",
@@ -316,6 +329,10 @@ TOOLS = dict([
     tool(guardar_version, "Convierte el borrador en una versión nueva. Las anteriores se conservan.", P | A, ro=False),
     look(analizar_video, "Para vídeos grabados: silencios, cambios de plano y, si quieres, lo que se dice con sus tiempos. Puede tardar minutos.",
          P | M | {"transcribir": {"type": "boolean"}}, ["proyecto", "medio"], ro=False),
+    look(proponer_cortes, "De una grabación con voz a una lista de frases con su papel (gancho, dato, contraste, paso, llamada), el motivo y si conviene usarla. Solo propone: no toca ningún plan. La primera vez transcribe y puede tardar.",
+         P | M | {"objetivo": {"type": "number", "minimum": 5, "maximum": 600, "description": "Segundos que se buscan; 60 si no se dice"}}, ["proyecto", "medio"], ro=False),
+    look(aplicar_propuesta, "Crea una versión nueva con las frases que haya elegido la persona. modo editorial: tarjetas animadas con su voz original; montaje: corta el vídeo grabado y le pone subtítulos.",
+         P | M | {"modo": {"type": "string", "enum": list(propose.MODES)}, "frases": {"type": "array", "items": {"type": "integer"}, "minItems": 1, "description": "Números de frase; si no, las marcadas"}, "paleta": {"type": "string", "enum": list(looks.PALETTES)}}, ["proyecto", "medio"], ro=False),
     look(estudiar_video, "Mide un vídeo de referencia de la persona (cortes, duración de los planos, brillo, saturación, volumen) y te enseña doce momentos en orden. Para aprender su estilo.",
          P | M),
     look(mirar_canal, "Abre la página pública de un canal de TikTok, YouTube, Instagram o X y te enseña dos o tres capturas, para que aprendas su ritmo, letras, colores y recursos. "
@@ -347,12 +364,12 @@ for n in ("mirar_canal", "buscar_imagenes", "usar_imagen"):
 # Lo que solo consulta también se ve: a qué panel va el cursor, qué se lee a su lado y qué argumento se enseña.
 STEPS = {"ver_proyecto": ("archivos", "mira el proyecto"), "ver_plan": ("escenas", "lee la versión", "plan"), "ver_borrador": ("tiempo", "repasa el borrador"), "perfil_de_estilo": ("estilo", "lee tu estilo"),
          "tipos_de_escena": ("escenas", "elige entre las escenas"), "listar_voces": ("voces", "mira las voces"), "listar_sonidos": ("audio", "escucha los sonidos"), "ajustar_a_la_voz": ("voces", "graba la voz"), "ver_fotogramas": ("escenario", "comprueba cómo se ve", "segundos"),
-         "analizar_video": ("medios", "analiza el vídeo", "medio"), "estudiar_video": ("estilo", "estudia el vídeo", "medio"), "mirar_canal": ("estilo", "mira el canal", "url"), "guardar_estilo": ("estilo", "guarda el estilo"),
+         "analizar_video": ("medios", "analiza el vídeo", "medio"), "proponer_cortes": ("tiempo", "propone cortes", "medio"), "aplicar_propuesta": ("tiempo", "monta la propuesta", "modo"), "estudiar_video": ("estilo", "estudia el vídeo", "medio"), "mirar_canal": ("estilo", "mira el canal", "url"), "guardar_estilo": ("estilo", "guarda el estilo"),
          "buscar_imagenes": ("medios", "busca imágenes", "texto"), "guardar_montaje": ("tiempo", "guarda el montaje"), "hacer_prueba": ("escenario", "hace una prueba", "plan"), "exportar": ("exportar", "exporta", "plan"),
          "progreso": ("exportar", "mira cómo va"), "controlar": ("exportar", "controla el trabajo", "accion"), "abrir_app": ("escenario", "abre la aplicación"), "manejar_app": ("escenario", "te enseña esto", "panel")}
 LOOSE = {"listar_sonidos", "perfil_de_estilo", "tipos_de_escena", "listar_voces", "guardar_estilo"}  # no necesitan el proyecto: solo sirve para que se vea el cursor
 KINDS = {"string": str, "integer": int, "number": (int, float), "array": list, "object": dict, "boolean": bool}
-SLOW = {"mirar_canal", "buscar_imagenes", "usar_imagen", "estudiar_video", "ver_fotogramas", "ajustar_a_la_voz", "analizar_video", "hacer_prueba", "exportar", "diagnostico", "manejar_app"}
+SLOW = {"proponer_cortes", "mirar_canal", "buscar_imagenes", "usar_imagen", "estudiar_video", "ver_fotogramas", "ajustar_a_la_voz", "analizar_video", "hacer_prueba", "exportar", "diagnostico", "manejar_app"}
 
 
 def call(name, args):

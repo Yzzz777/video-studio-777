@@ -21,7 +21,7 @@ class Reglas(Falso):
         for k in motion.FORMATS:
             self.assertEqual(plan.validate({"preset": k, "motion": {"escenas": [FRASE]}}, self.p)["preset"], k)
         with self.assertRaises(VSError):
-            plan.validate({"preset": "1080p60", "motion": {"escenas": [FRASE]}}, self.p)
+            plan.validate({"preset": "720p60", "motion": {"escenas": [FRASE]}}, self.p)
         f = {x["id"]: x for x in control.info()["formatos"]}
         self.assertEqual((f["retrato1080p30"]["ancho"], f["retrato1080p30"]["alto"], set(f["1080p30"])), (1080, 1350, {"id", "nombre", "ancho", "alto", "para"}))
         draft.start(self.p, "v001")

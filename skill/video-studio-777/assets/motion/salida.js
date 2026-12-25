@@ -4,11 +4,14 @@ const envia = async (ruta, body) => { const r = await fetch(ruta, { method: "POS
 const trae = async (ruta, o) => { const r = await fetch(ruta); if (!r.ok) throw new Error(`no se puede leer ${ruta}`); return createImageBitmap(await r.blob(), o); };
 const antes = {}; // fotograma siguiente de cada vídeo, pedido por adelantado
 function suelta(id) { fotos[id]?.b?.close(); antes[id]?.p.then(b => b.close(), () => {}); delete fotos[id]; delete antes[id]; delete hechas[id]; }
+const retratos = {}, reteniendo = {}; // fotos de las escenas editoriales, mientras hagan falta
 const pedidas = {}; // fotos de fondo, una vez cada una
 async function prepara(T, sigue) {
   for (let i = 0, a = 0; i < guion.escenas.length; a += guion.escenas[i++].dur) { // la escena de ahora y sus vecinas: una transición enseña dos
     const f = fondoDe(i); if (f.tipo === "foto" && T > a - 1 && T < a + guion.escenas[i].dur + 1) await (pedidas[f.medio] ??= trae(`medio/${f.medio}`, { resizeHeight: Math.ceil(H * escala / 2), resizeQuality: "medium" }).then(b => guardaFoto(f.medio, b)));
   }
+  for (const [i, e] of guion.escenas.entries()) if (e.medio) { const a = guion.escenas.slice(0, i).reduce((s, x) => s + x.dur, 0); if (T > a - 1 && T < a + e.dur + 1) await (reteniendo[e.medio] ??= trae(`medio/${e.medio}`).then(async b => { // entera ocuparía mucho: se queda al tamaño del cuadro
+    const k = Math.min(1, Math.max(W * escala / b.width, H * escala * .85 / b.height)); if (k === 1) { retratos[e.medio] = b; return; } retratos[e.medio] = await createImageBitmap(b, { resizeWidth: Math.max(1, Math.round(b.width * k)), resizeQuality: "high" }); b.close(); })); }
   for (const q of guion.capas ?? []) {
     if (!activa(q, T)) { if (T >= q.fin - 1e-6) suelta(q.id); continue; }
     if (q.tipo === "imagen" && !fotos[q.id]) { // se reduce al leerla: una foto de móvil entera ocuparía 50 MB

@@ -5,7 +5,7 @@ use epaint::{Mesh, RectShape};
 /// Nombre para personas de cada tipo de escena. Los que no estén salen con su identificador.
 pub fn nombre_escena(t: &str) -> &str {
     match t { "perdidas" => "Se pierden", "aro" => "Aro de luz", "logo" => "Logo", "chat" => "Chat", "rueda" => "Rueda", "reloj" => "Reloj", "orbita" => "Órbita", "numero" => "Número", "bandas" => "Bandas", "particulas" => "Partículas", "terminal" => "Buscador", "enlace" => "Enlace", "voz" => "Sala de voz", "frase" => "Frase", "cierre" => "Cierre", "lienzo" => "Lienzo vacío",
-        "lista" => "Lista", "comparacion" => "Antes y después", "cita" => "Cita", "cuenta" => "Cuenta atrás", "grafico" => "Gráfico", "texto3d" => "Texto 3D", "cubo" => "Cubo 3D", "bloques" => "Bloques", "mundo" => "Mundo", "ranking3d" => "Podio 3D", "carta" => "Carta 3D", o => o }
+        "lista" => "Lista", "comparacion" => "Antes y después", "cita" => "Cita", "cuenta" => "Cuenta atrás", "grafico" => "Gráfico", "texto3d" => "Texto 3D", "cubo" => "Cubo 3D", "bloques" => "Bloques", "mundo" => "Mundo", "ranking3d" => "Podio 3D", "carta" => "Carta 3D", "titular" => "Titular", "recorte" => "Recorte", "fantasma" => "Palabra gigante", "ficha" => "Ficha", "partida" => "Página partida", o => o }
 }
 fn color_de(s: &str) -> Color32 { let n = s.bytes().fold(7u32, |a, b| a.wrapping_mul(31).wrapping_add(b as u32)); ecolor::Hsva::new((n % 360) as f32 / 360.0, 0.55, 0.62, 1.0).into() }
 
@@ -80,7 +80,9 @@ impl Estudio {
         });
         if let Some(t) = anade {
             let mut e = json!({"tipo": t, "dur": 3});
-            for (c, d) in self.info["catalogo"][&t]["campos"].as_object().into_iter().flatten() { if d.b("obligatorio") { e[c] = Self::valor(d); } }
+            let foto = self.vista.l("medios").iter().find(|m| m.s("clase") == "imagen").map(|m| m.s("id").to_owned());
+            for (c, d) in self.info["catalogo"][&t]["campos"].as_object().into_iter().flatten() { if d.b("obligatorio") { e[c] = if d["regla"][0] == "medio" { json!(foto) } else { Self::valor(d) }; } }
+            if e.get("medio").is_some_and(V::is_null) { self.avisa("Esa escena necesita una foto. Súbela antes en Medios."); return; }
             let i = (self.sel + 1).min(self.pist.escenas.len());
             self.tocado = None;
             self.cambia(|p| if let Some(l) = p["motion"]["escenas"].as_array_mut() { l.insert(i, e); });
@@ -101,14 +103,10 @@ impl Estudio {
         ScrollArea::vertical().id_salt("fondos").auto_shrink(false).show(ui, |ui| {
             if solo && !actual.is_null() && boton(ui, "Usar el fondo del vídeo", Tono::Plano).clicked() { quita = true; }
             nuevo = cuadros(ui, &ops, |k| k == tipo);
-            if !tipo.is_empty() && !actual.is_null() { ui.add_space(4.0); let mut v = actual.get("intensidad").and_then(V::as_f64).unwrap_or(0.6) * 100.0; if ui.add(Slider::new(&mut v, 0.0..=100.0).step_by(1.0).suffix(" %").text("intensidad")).changed() { let mut f = actual.clone(); f["intensidad"] = json!(v / 100.0); medio = Some(f); } }
+            if !tipo.is_empty() && !actual.is_null() { ui.add_space(4.0); let mut v = actual.get("intensidad").and_then(V::as_f64).unwrap_or(0.6) * 100.0; if mueve(ui, &mut v, 0.0..=100.0, 1.0, " %", "intensidad") { let mut f = actual.clone(); f["intensidad"] = json!(v / 100.0); medio = Some(f); } }
             if tipo == "foto" { ui.label(rt("Foto de fondo", 12.5, SUAVE)); let fotos: Vec<(String, String)> = self.vista.l("medios").iter().filter(|m| m.s("clase") == "imagen").map(|m| (m.s("id").into(), m.s("archivo").into())).collect(); for (id, n) in fotos { if ui.selectable_label(actual.s("medio") == id, n).clicked() { let mut f = actual.clone(); f["medio"] = json!(id); medio = Some(f); } } }
             ui.add_space(8.0);
-            ui.label(rf("Colores", 14.0, TEXTO));
-            let mut tema = self.plan["motion"]["tema"].clone();
-            let mut cambio = false;
-            for (k, n) in [("fondo", "Fondo"), ("a", "Color 1"), ("b", "Color 2"), ("clave", "Destacado")] { ui.horizontal(|ui| { let c = capas::color(tema.s(k), PANEL2); let mut rgb = [c.r(), c.g(), c.b()]; if ui.color_edit_button_srgb(&mut rgb).changed() { tema[k] = json!(format!("#{:02X}{:02X}{:02X}", rgb[0], rgb[1], rgb[2])); cambio = true; } ui.label(rt(n, 13.0, TEXTO)); }); }
-            if cambio { self.cambia(|p| p["motion"]["tema"] = tema); }
+            self.colores_ui(ui);
         });
         let mut pon = medio;
         if let Some(k) = nuevo {

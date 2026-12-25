@@ -5,7 +5,7 @@ PRESETS = {
     "1080p30": (1920, 1080, 30), "1080p60": (1920, 1080, 60),
     "720p30": (1280, 720, 30), "720p60": (1280, 720, 60),
     "vertical1080p30": (1080, 1920, 30), "vertical720p30": (720, 1280, 30),
-    "vertical720p60": (720, 1280, 60), "cuadrado1080p30": (1080, 1080, 30), "retrato1080p30": (1080, 1350, 30),
+    "vertical720p60": (720, 1280, 60), "vertical1080p60": (1080, 1920, 60), "cuadrado1080p30": (1080, 1080, 30), "retrato1080p30": (1080, 1350, 30),
 }
 TOP = {"formato", "preset", "encaje", "segmentos", "audio", "notas", "subtitulos", "color"}
 SEG = {"medio", "inicio", "fin", "motivo"}
